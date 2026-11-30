@@ -1,0 +1,62 @@
+[
+  {
+    "name": "Главная: заголовок MegaTon",
+    "ok": true,
+    "extra": "MegaTon sim — номера МегаФона: eSIM за 5 минут или SIM в салоне"
+  },
+  {
+    "name": "Главная: номера загружены из Supabase",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "name": "Запросы идут в Supabase REST",
+    "ok": true,
+    "extra": "https://evhktkrumvthuywxosvs.supabase.co/rest/v1/numbers | https://evhktkrumvthuywxosvs.supabase.co/rest/v1/tariffs"
+  },
+  {
+    "name": "SPA-роут /numbers работает по прямой ссылке",
+    "ok": true,
+    "extra": "Номера МегаФона"
+  },
+  {
+    "name": "/numbers: карточки с сервера",
+    "ok": true,
+    "extra": "карточек=12"
+  },
+  {
+    "name": "«Показать ещё»: карточки добавились",
+    "ok": true,
+    "extra": "12 -> 24"
+  },
+  {
+    "name": "Админка: вход через Supabase Auth",
+    "ok": true,
+    "extra": "К содержимому / MegaTon / SIM / "
+  },
+  {
+    "name": "Админка: счётчики из базы",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "name": "Админка: страница «История» открывается",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "name": "Мобильный: без горизонтального скролла",
+    "ok": true,
+    "extra": "overflow=0"
+  },
+  {
+    "name": "Мобильный: 5 нижних табов",
+    "ok": true,
+    "extra": "табов=5"
+  },
+  {
+    "name": "Нет ошибок в консоли",
+    "ok": true,
+    "extra": ""
+  }
+]

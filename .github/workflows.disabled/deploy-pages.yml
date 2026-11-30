@@ -1,0 +1,99 @@
+name: Deploy to GitHub Pages
+
+# Собирает SPA в режиме Supabase и публикует app/dist на GitHub Pages.
+# Запуск: пуш в main или вручную (Actions → Deploy to GitHub Pages → Run workflow).
+#
+# В репозитории должны быть заданы секреты (Settings → Secrets and variables →
+# Actions → New repository secret, либо `gh secret set`):
+#   VITE_SUPABASE_URL       — https://<PROJECT_REF>.supabase.co
+#   VITE_SUPABASE_ANON_KEY  — публичный anon-ключ Supabase
+#   VITE_ADMIN_EMAIL        — email админа в Supabase Auth (например admin@megaton.local)
+#
+# VITE_BASE_PATH=/SIM/ соответствует имени репозитория SIM: сайт живёт по адресу
+# https://<user>.github.io/SIM/. Если репозиторий переименовать — поменяйте здесь
+# base path (и он же попадёт в basename роутера и в 404.html).
+#
+# ВАЖНО (один раз): Settings → Pages → Build and deployment → Source =
+# «GitHub Actions». После этого каждый пуш в main публикует новую версию.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Деплой один за раз; новый пуш в main отменяет незавершённый предыдущий.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    name: Build SPA
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install dependencies
+        working-directory: app
+        run: npm ci
+
+      # Понятная ошибка вместо «белого экрана» после деплоя, если секреты забыли.
+      - name: Check required secrets
+        working-directory: app
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_ADMIN_EMAIL: ${{ secrets.VITE_ADMIN_EMAIL }}
+        run: |
+          missing=0
+          for name in VITE_SUPABASE_URL VITE_SUPABASE_ANON_KEY VITE_ADMIN_EMAIL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Секрет $name не задан. Добавьте его в Settings → Secrets and variables → Actions (или gh secret set $name)."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      # tsc -b && vite build && node scripts/gen-404.mjs (SPA-fallback для Pages).
+      # VITE_SUPABASE_* заданы → приложение собирается в Supabase-режиме.
+      - name: Build
+        working-directory: app
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_ADMIN_EMAIL: ${{ secrets.VITE_ADMIN_EMAIL }}
+          VITE_BASE_PATH: /SIM/
+        run: npm run build
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/dist
+
+  deploy:
+    name: Deploy to Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

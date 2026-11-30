@@ -144,3 +144,33 @@ README.md            этот файл
 Не является публичной офертой.
 
 
+
+## Прод-деплой (Supabase Cloud + GitHub Pages) — уже опубликовано
+
+**Живой сайт:** https://amin0997.github.io/SIM/ · **Supabase-проект:** `SIM` (ref `evhktkrumvthuywxosvs`, West EU Ireland)
+
+Как устроено:
+- фронтенд — статическая сборка `app/dist` (base `/SIM/`), лежит в ветке `gh-pages`, Pages раздаёт её как «Deploy from a branch»;
+- данные — Supabase Postgres: `numbers`, `tariffs`, `tariff_packages`, `orders`, `order_items`, RLS, RPC `create_order`/`complete_order`;
+- админка — Supabase Auth (`admin@megaton.local`, пароль `megaton`);
+- запросы фронта идут в `https://evhktkrumvthuywxosvs.supabase.co` (см. `app/src/api/config.ts`).
+
+Что уже применено в Supabase (миграции в `supabase/migrations/`, записаны в `schema_migrations`):
+схема + generated `final_price`, 19 RLS-политик, RPC, seed (24 номера, 12 тарифов, 16 пакетов).
+Админ-пользователь создан в Auth и добавлен в `admin_users`.
+
+### Как обновить прод
+1. Собрать: `cd app && VITE_SUPABASE_URL=... VITE_SUPABASE_ANON_KEY=... VITE_ADMIN_EMAIL=admin@megaton.local VITE_BASE_PATH=/SIM/ npm run build`
+2. Опубликовать: содержимое `app/dist` (+ `.nojekyll`) — в ветку `gh-pages` (`git push --force`), Pages пересоберёт автоматически.
+
+### Автодеплой (CI)
+Готовый workflow лежит в `.github/workflows.disabled/deploy-pages.yml` — GitHub не даёт
+пушить в `.github/workflows/**` токеном без scope `workflow`. Как включить — см.
+`.github/workflows.disabled/README.md` (1 минута через веб-интерфейс GitHub).
+Секреты Actions уже заданы: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_ADMIN_EMAIL`.
+
+### Изменения в Supabase
+```bash
+cd supabase && supabase link --project-ref evhktkrumvthuywxosvs
+supabase db push --remote --include-seed   # при наличии DB-пароля; иначе см. supabase/README.md
+```

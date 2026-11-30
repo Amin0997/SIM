@@ -331,6 +331,12 @@ supabase db push --remote --include-seed --password "$SUPABASE_DB_PASSWORD" --ye
 * `--include-seed` применяет `supabase/seed.sql` после миграций. **Используйте только при первом
   деплое**: сид идемпотентен (upsert по id), но вернёт демо-данные, если каталог правили вручную.
 * Если `--include-seed` недоступен/не сработал, примените сид отдельно (см. шаг 3.1).
+* **Если `db push` падает с `effect/sql/SqlError: Connection error`:** у новых проектов прямой
+  host `db.<ref>.supabase.co` бывает IPv6-only, а CLI без DB-пароля пытается идти именно к нему.
+  Передайте пароль БД — тогда CLI подключается через IPv4-pooler:
+  `supabase db push --remote --include-seed --password "<DB_PASSWORD>"` (или задайте
+  `SUPABASE_DB_PASSWORD` в окружении). Проверить сеть: `nslookup db.<ref>.supabase.co`
+  (только AAAA) и доступность `aws-1-<region>.pooler.supabase.com:5432`.
 
 Проверить, что миграции записались:
 
@@ -578,6 +584,7 @@ supabase stop
 | `new row violates check constraint "orders_customer_shape_check"` | прямой insert в `orders` запрещён по контракту — используйте RPC `create_order` |
 | Seed применён дважды | это безопасно (upsert), но данные каталога вернутся к эталонным из `seed.sql` |
 | `supabase db push --include-seed` повторно сбросил правки каталога | не используйте `--include-seed` после первого деплоя |
+| `effect/sql/SqlError: Connection error` при `db push` | CLI без DB-пароля стучится в IPv6-only direct host `db.<ref>.supabase.co`. Передайте пароль: `supabase db push --remote --include-seed --password "$SUPABASE_DB_PASSWORD"` — CLI пойдёт через IPv4-pooler (см. шаг 3). |
 | RLS «не работает» в SQL Editor | SQL Editor работает от `postgres` и обходит RLS — проверяйте через REST/curl с anon/authenticated ключом |
 
 ---
