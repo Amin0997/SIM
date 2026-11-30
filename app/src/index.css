@@ -4,32 +4,67 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --font-sans: 'Manrope', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Segoe UI', 'Segoe UI Variable Text', -apple-system, BlinkMacSystemFont, 'Helvetica Neue',
+    Arial, system-ui, sans-serif;
 
   --color-brand-50: #eefbf3;
-  --color-brand-100: #d6f5e1;
-  --color-brand-200: #aeeac6;
+  --color-brand-100: #d8f7e5;
+  --color-brand-200: #b9ebd0;
   --color-brand-300: #7adca5;
   --color-brand-400: #3fc57f;
   --color-brand-500: #00b956;
   --color-brand-600: #00a34c;
-  --color-brand-700: #00813d;
-  --color-brand-800: #056634;
+  --color-brand-700: #00944a;
+  --color-brand-800: #007a3d;
   --color-brand-900: #064f2b;
 
-  --color-ink: #0b1f14;
-  --color-ink-soft: #35473c;
-  --color-ink-muted: #6b7d72;
+  --color-ink: #0c1a12;
+  --color-ink-soft: #3e5147;
+  --color-ink-muted: #5e6f64;
   --color-surface: #ffffff;
+  --color-surface-2: #eef8f1;
   --color-canvas: #f3fbf6;
-  --color-line: #dcece3;
-  --color-line-strong: #c4dfd0;
+  --color-canvas-alt: #eaf7ef;
+  --color-line: #dcebe2;
+  --color-line-strong: #c9ded2;
 
-  --radius-card: 1.25rem;
+  /* вторичный (фиолетовый) и статусные цвета старого дизайна */
+  --color-secondary: #6c2c91;
+  --color-secondary-tint: #ede4f5;
+  --color-good: #007a3d;
+  --color-good-tint: #d8f7e5;
+  --color-bad: #b3261e;
+  --color-bad-tint: #fbe8e6;
+  --color-star: #d98a1c;
+
+  --radius-sm: 0.75rem;
+  --radius-md: 1.125rem;
+  --radius-lg: 1.5rem;
+  --radius-card: 1.5rem;
+  --radius-xl: 2rem;
   --radius-pill: 999px;
+  /* значения старого сайта: карточки 24–32px, «квиз» и CTA — 36px */
+  --radius-2xl: 2rem;
+  --radius-huge: 2.25rem;
 
-  --shadow-soft: 0 2px 8px rgb(6 79 43 / 0.06), 0 12px 32px -18px rgb(6 79 43 / 0.22);
-  --shadow-lift: 0 4px 12px rgb(6 79 43 / 0.08), 0 24px 48px -24px rgb(6 79 43 / 0.35);
+  --shadow-soft: 0 1px 2px rgb(12 48 28 / 0.05), 0 6px 18px -6px rgb(12 48 28 / 0.1);
+  --shadow-lift: 0 2px 4px rgb(12 48 28 / 0.05), 0 14px 34px -14px rgb(12 48 28 / 0.2);
+  --shadow-deep: 0 3px 8px rgb(12 48 28 / 0.06), 0 28px 60px -24px rgb(12 48 28 / 0.28);
+
+  /* алиасы для «объёмных» кнопок и служебных цветов старой темы */
+  --color-accent: #00b956;
+  --color-accent-dark: #00944a;
+  --color-accent-deeper: #007a3d;
+  --color-accent-tint: #d8f7e5;
+  --color-accent-tint-border: #b9ebd0;
+  --color-ink-deep: #0b1710;
+  --color-mint-ink: #f3fbf6;
+  --color-mint-soft: #cff3df;
+  --color-footer-text: #dcefe3;
+  --color-footer-muted: #a8c2b2;
+  --color-footer-dim: #8fa99a;
+  --color-footer-link-hover: #8cf3b4;
+  --color-footer-line: #1e3327;
 
   --animate-accordion-down: accordion-down 240ms cubic-bezier(0.32, 0.72, 0, 1);
   --animate-accordion-up: accordion-up 200ms cubic-bezier(0.32, 0.72, 0, 1);
@@ -40,8 +75,10 @@
   --foreground: var(--color-ink);
 }
 
-* {
-  border-color: var(--color-line);
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
 }
 
 html {
@@ -68,6 +105,8 @@ body {
   background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -89,6 +128,79 @@ body {
   border-radius: 6px;
 }
 
+/* Как на старом сайте: для интерактивных элементов фокус — фиолетовый. */
+:where(a, button, [role='button'], [tabindex]):focus-visible {
+  outline: 3px solid var(--color-secondary);
+  outline-offset: 3px;
+}
+
+/* Заголовки старого сайта: крупные, плотные, без «серифов», с балансировкой строк. */
+h1,
+h2,
+h3,
+h4 {
+  color: var(--color-ink);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+/*
+ * В старом CSS был weight 850, но Segoe UI не имеет такого начертания: браузер
+ * «досинтезирует» 800/850 поверх SemiBold, и на Windows заголовки становятся
+ * жирнее, чем был сайт. Поэтому предельный вес на витрине — 700 (родной Bold),
+ * он же используется во всех компонентах старого стиля.
+ */
+@layer utilities {
+  .font-extrabold,
+  .font-black {
+    font-weight: 700;
+  }
+}
+
+h1 {
+  font-size: clamp(40px, 5.2vw, 60px);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: clamp(30px, 3.6vw, 44px);
+  line-height: 1.1;
+}
+
+h3 {
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 750;
+}
+
+/* Ссылки внутри текста — как в старом дизайне (фиолетовые, с подчёркиванием). */
+.prose-link {
+  color: var(--color-secondary);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.prose-link:hover {
+  color: #5b2179;
+}
+
+/*
+ * Ссылка-телефон внутри абзаца: тап-таргет ≥44px за счёт невидимого хит-бокса,
+ * не увеличивая межстрочный интервал текста.
+ */
+.inline-link-target {
+  position: relative;
+  z-index: 0;
+}
+.inline-link-target::after {
+  content: '';
+  position: absolute;
+  inset: -11px -4px;
+  z-index: -1;
+}
+
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -104,6 +216,365 @@ body {
 /* Никакого горизонтального скролла на узких экранах. */
 body {
   overflow-x: clip;
+}
+
+/* Текст на тёмных плашках (квиз, футер, тосты) должен оставаться светлым. */
+.bg-quiz-ink,
+.bg-ink-deep,
+.bg-quiz-ink :is(h1, h2, h3, h4),
+.bg-ink-deep :is(h1, h2, h3, h4) {
+  color: var(--color-mint-ink);
+}
+
+/* ---------- Старая дизайн-система: «объёмные» кнопки, карточки, хелперы ---------- */
+
+/* Объёмная кнопка старого сайта: 3D-нижняя тень, подъём на hover, опускание на active. */
+@layer components {
+  .retro-btn {
+    --btn-bg: #00944a;
+    --btn-ink: #fff;
+    --btn-under: #006633;
+    --btn-lift-shadow: 0 14px 24px -14px rgb(0 122 61 / 0.6);
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 12px 24px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--btn-bg);
+    color: var(--btn-ink);
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow:
+      0 5px 0 var(--btn-under),
+      var(--btn-lift-shadow);
+    transform: translateY(0);
+    transition:
+      transform 160ms cubic-bezier(0.22, 0.8, 0.3, 1),
+      box-shadow 160ms cubic-bezier(0.22, 0.8, 0.3, 1),
+      background-color 160ms cubic-bezier(0.22, 0.8, 0.3, 1),
+      border-color 160ms cubic-bezier(0.22, 0.8, 0.3, 1),
+      color 160ms cubic-bezier(0.22, 0.8, 0.3, 1);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .retro-btn:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 7px 0 var(--btn-under),
+      0 20px 28px -14px rgb(0 122 61 / 0.6);
+  }
+
+  .retro-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 var(--btn-under);
+  }
+
+  .retro-btn-sm {
+    min-height: 44px;
+    padding: 9px 18px;
+    font-size: 15.5px;
+    box-shadow:
+      0 4px 0 var(--btn-under),
+      0 10px 18px -12px rgb(0 122 61 / 0.5);
+  }
+  .retro-btn-sm:hover {
+    box-shadow:
+      0 6px 0 var(--btn-under),
+      0 16px 22px -14px rgb(0 122 61 / 0.5);
+  }
+
+  .retro-btn-lg {
+    min-height: 56px;
+    padding: 15px 30px;
+    font-size: 18px;
+  }
+
+  .retro-btn-ghost {
+    --btn-bg: #fff;
+    --btn-ink: var(--color-ink);
+    --btn-under: var(--color-line-strong);
+    --btn-lift-shadow: 0 10px 18px -14px rgb(12 48 28 / 0.35);
+    border: 2px solid var(--color-line-strong);
+  }
+  .retro-btn-ghost:hover {
+    --btn-bg: #fff;
+    border-color: var(--color-brand-300);
+    box-shadow:
+      0 7px 0 var(--btn-under),
+      0 20px 28px -14px rgb(12 48 28 / 0.3);
+  }
+
+  .retro-btn-light {
+    --btn-bg: #f3fbf6;
+    --btn-ink: var(--color-ink);
+    --btn-under: #cbe8d8;
+  }
+  .retro-btn-light:hover {
+    --btn-bg: #fff;
+  }
+
+  .retro-btn-secondary {
+    --btn-bg: var(--color-secondary);
+    --btn-ink: #fff;
+    --btn-under: #5b2179;
+    --btn-lift-shadow: 0 14px 24px -14px rgb(91 33 121 / 0.55);
+  }
+  .retro-btn-secondary:hover {
+    --btn-bg: #5f277f;
+  }
+
+  .retro-btn-danger {
+    --btn-bg: var(--color-bad);
+    --btn-ink: #fff;
+    --btn-under: #86170f;
+    --btn-lift-shadow: 0 14px 24px -14px rgb(134 23 15 / 0.55);
+  }
+
+  .retro-btn:disabled,
+  .retro-btn[aria-disabled='true'],
+  .retro-btn[data-disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: 0 4px 0 var(--color-line-strong);
+    pointer-events: none;
+  }
+
+  .retro-btn-block {
+    width: 100%;
+  }
+
+  /* Круглая кнопка-иконка (в старом стиле — «btn-icon-only»). */
+  .retro-icon-btn {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    border: 2px solid var(--color-line-strong);
+    background: #fff;
+    color: var(--color-ink-soft);
+    cursor: pointer;
+    transition:
+      border-color 160ms ease,
+      background-color 160ms ease,
+      color 160ms ease,
+      transform 160ms ease;
+  }
+  .retro-icon-btn:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent-dark);
+    background: var(--color-accent-tint);
+  }
+  .retro-icon-btn:active {
+    transform: scale(0.95);
+  }
+}
+
+/* Текстовые ссылки-кнопки старого сайта. */
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  color: var(--color-accent-dark);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.link-btn:hover {
+  color: var(--color-accent-deeper);
+}
+
+.link-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--color-secondary);
+  border-bottom: 2px solid transparent;
+  transition:
+    gap 160ms cubic-bezier(0.22, 0.8, 0.3, 1),
+    border-color 160ms cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+.link-arrow:hover {
+  gap: 12px;
+  border-color: var(--color-secondary-tint);
+}
+
+/* Радиальные «мягкие» градиенты героя и секций старого сайта. */
+.bg-hero-mint {
+  background:
+    radial-gradient(120% 90% at 100% 0%, #d8f7e5 0%, rgb(216 247 229 / 0) 60%),
+    radial-gradient(80% 70% at 0% 100%, #e9f7ef 0%, rgb(238 249 242 / 0) 65%);
+}
+
+.bg-page-hero-mint {
+  background:
+    radial-gradient(90% 130% at 100% 0%, #d8f7e5 0%, rgb(216 247 229 / 0) 62%),
+    radial-gradient(70% 110% at 0% 100%, #eaf7ef 0%, rgb(234 247 239 / 0) 70%);
+}
+
+.bg-cta-green {
+  background:
+    radial-gradient(70% 100% at 100% 0%, rgb(216 247 229 / 0.95), rgb(216 247 229 / 0) 60%),
+    linear-gradient(135deg, #00b956 0%, #00a34f 55%, #008a44 100%);
+}
+
+.bg-quiz-ink {
+  background:
+    radial-gradient(90% 70% at 0% 0%, rgb(0 185 86 / 0.45), rgb(0 185 86 / 0) 60%),
+    radial-gradient(80% 80% at 100% 100%, rgb(108 44 145 / 0.35), rgb(108 44 145 / 0) 70%),
+    var(--color-ink);
+}
+
+.bg-delivery-esim {
+  background: linear-gradient(165deg, #fff 40%, #eafbf1);
+}
+
+.bg-delivery-salon {
+  background: linear-gradient(165deg, #fff 40%, #f3edfa);
+}
+
+.bg-teaser-mint {
+  background:
+    radial-gradient(75% 100% at 100% 0%, rgb(216 247 229 / 0.9), rgb(216 247 229 / 0) 65%),
+    #fff;
+}
+
+/* Тот же «контейнер», что и на старом сайте: 1240px + adaptive gutter. */
+.container {
+  width: min(1240px, 100% - clamp(32px, 8vw, 80px));
+  margin-inline: auto;
+}
+
+/* ---------- Тосты в стиле старого сайта ---------- */
+
+.dark-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px 12px 12px !important;
+  border-radius: 26px !important;
+  background: var(--color-ink) !important;
+  color: #f3fbf6 !important;
+  border: 0 !important;
+  font-weight: 700;
+  font-size: 15.5px;
+  line-height: 1.25;
+  width: fit-content;
+  max-width: min(560px, calc(100vw - 24px));
+  box-shadow: var(--shadow-deep) !important;
+}
+
+.dark-toast [data-content] {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dark-toast [data-title] {
+  color: #f3fbf6 !important;
+  font-weight: 700;
+  font-size: 15.5px;
+  width: max-content;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.dark-toast [data-description] {
+  color: #cfe8da !important;
+  font-size: 13.5px;
+  font-weight: 600;
+  width: max-content;
+  max-width: 100%;
+}
+
+.dark-toast [data-icon] {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  border-radius: 50%;
+  background: var(--color-good);
+  color: #fff !important;
+  display: grid;
+  place-items: center;
+  margin: 0 !important;
+}
+
+.dark-toast[data-type='info'] [data-icon] {
+  background: var(--color-secondary);
+}
+.dark-toast[data-type='warning'] [data-icon] {
+  background: var(--color-accent);
+}
+.dark-toast[data-type='error'] [data-icon] {
+  background: var(--color-bad);
+}
+
+.dark-toast [data-close-button] {
+  background: rgb(255 255 255 / 0.14) !important;
+  border: 0 !important;
+  color: #f3fbf6 !important;
+  transform: translate(0, 0) !important;
+  position: static !important;
+  order: 3;
+}
+
+.dark-toast [data-button] {
+  background: rgb(243 251 246 / 0.16) !important;
+  color: #f3fbf6 !important;
+  border-radius: 999px !important;
+  font-weight: 700;
+  white-space: nowrap;
+  min-height: 34px;
+  padding: 0 14px;
+  flex: none;
+}
+
+/* Тёмная pill-плашка: кнопка-действие и закрытие. */
+.dark-toast-action {
+  background: rgb(243 251 246 / 0.16) !important;
+  color: #f3fbf6 !important;
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+  font-size: 14px !important;
+  white-space: nowrap;
+  min-height: 34px;
+  padding: 0 14px !important;
+  flex: none;
+}
+
+.dark-toast-close {
+  background: rgb(255 255 255 / 0.14) !important;
+  border: 0 !important;
+  color: #f3fbf6 !important;
+  transform: none !important;
+  position: static !important;
+  order: 3;
+}
+
+/* Во вложенных карточках аккордеона обводка фокуса рисуется внутрь, не «вылезая» за рамку. */
+.retro-btn,
+.link-btn,
+.link-arrow {
+  -webkit-tap-highlight-color: transparent;
 }
 
 @keyframes accordion-down {

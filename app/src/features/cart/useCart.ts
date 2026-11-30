@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { toast } from 'sonner';
-import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { useAppDispatch } from '@/app/hooks';
 import type { CartItemKind, PhoneNumber, Tariff } from '@/types';
 import { formatPrice } from '@/lib/utils';
 import {
@@ -10,19 +10,17 @@ import {
   remove as removeAction,
   setQty as setQtyAction,
 } from '@/features/cart/cartSlice';
-import {
-  selectCartLines,
-  selectCartTotal,
-  selectCartTotalItems,
-  type CartLine,
-} from '@/features/cart/cartSelectors';
-import { closeCart, openCart, toggleCart } from '@/features/ui/uiSlice';
-import { selectIsCartOpen } from '@/features/ui/uiSlice';
+import type { CartLine } from '@/features/cart/cartSelectors';
+import { useCartLines } from '@/api/hooks';
+import { closeCart, openCart, selectIsCartOpen, toggleCart } from '@/features/ui/uiSlice';
+import { useAppSelector } from '@/app/hooks';
 
 export interface UseCartResult {
   lines: CartLine[];
   count: number;
   total: number;
+  /** Каталог ещё грузится — строки корзины могут быть ещё не «разрешены». */
+  isLoading: boolean;
   isOpen: boolean;
   addNumber: (number: PhoneNumber) => void;
   addTariff: (tariff: Tariff) => void;
@@ -36,13 +34,13 @@ export interface UseCartResult {
 
 /**
  * Удобный фасад корзины для витрины: действия + тосты + вычисленные строки/сумма.
+ * Данные каталога берутся из API (`useCartLines`), поэтому корзина всегда показывает
+ * актуальные названия и цены с сервера.
  * Пример: `const cart = useCart(); cart.addNumber(number);`
  */
 export function useCart(): UseCartResult {
   const dispatch = useAppDispatch();
-  const lines = useAppSelector(selectCartLines);
-  const count = useAppSelector(selectCartTotalItems);
-  const total = useAppSelector(selectCartTotal);
+  const { lines, count, total, isLoading } = useCartLines();
   const isOpen = useAppSelector(selectIsCartOpen);
 
   const open = useCallback(() => dispatch(openCart()), [dispatch]);
@@ -95,6 +93,7 @@ export function useCart(): UseCartResult {
     lines,
     count,
     total,
+    isLoading,
     isOpen,
     addNumber,
     addTariff,

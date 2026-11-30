@@ -11,9 +11,7 @@ import {
   Store,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { PageHero, Section, SectionHeading } from '@/components/site/Section';
 import { CtaBanner } from '@/components/site/CtaBanner';
 import { Reveal, StaggerList } from '@/components/site/motion';
@@ -25,6 +23,12 @@ const STEP_ICONS: Record<string, LucideIcon> = {
   search: Search,
   sliders: SlidersHorizontal,
   key: KeyRound,
+};
+
+const STEP_ART: Record<string, string> = {
+  search: 'bg-accent-tint',
+  sliders: 'bg-good-tint',
+  key: 'bg-secondary-tint',
 };
 
 const GUARANTEE_ICONS: Record<string, LucideIcon> = {
@@ -45,12 +49,9 @@ export default function HowPage() {
           <>
             <Link to="/numbers" className={cn(buttonVariants({ size: 'lg' }))}>
               Выбрать номер
-              <ArrowRight className="size-4" aria-hidden />
+              <ArrowRight className="size-[18px]" aria-hidden />
             </Link>
-            <Link
-              to="/tariffs"
-              className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}
-            >
+            <Link to="/tariffs" className={cn(buttonVariants({ variant: 'ghost', size: 'lg' }))}>
               Подобрать тариф
             </Link>
           </>
@@ -63,111 +64,128 @@ export default function HowPage() {
           title="От цифр до первого звонка"
           description="Никаких звонков роботам и поездок без брони. Всё, что нужно — телефон и пара минут."
         />
-        <StaggerList className="mt-8 grid gap-4 lg:grid-cols-3">
-          {HOW_STEPS.map((step) => {
+        <StaggerList className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {HOW_STEPS.map((step, index) => {
             const Icon = STEP_ICONS[step.icon] ?? Search;
             return (
-              <Card key={step.number} className="relative flex h-full flex-col gap-4 p-5 sm:p-6">
-                <span
-                  aria-hidden
-                  className="absolute right-5 top-4 text-4xl font-extrabold tracking-tight text-brand-100"
+              <div
+                key={step.number}
+                className="relative flex h-full flex-col rounded-xl border-[1.5px] border-line bg-surface px-[26px] pb-[30px] pt-[26px] shadow-soft transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-lift motion-reduce:transform-none"
+              >
+                <span className="absolute -top-4 left-[26px] grid size-11 place-items-center rounded-full bg-ink text-[19px] font-extrabold text-mint-ink shadow-[0_6px_14px_-6px_rgba(12,26,18,0.6)]">
+                  {index + 1}
+                </span>
+                <div
+                  className={cn(
+                    'mt-[18px] mb-5 grid place-items-center rounded-lg p-2.5',
+                    STEP_ART[step.icon] ?? 'bg-accent-tint',
+                  )}
                 >
-                  {step.number}
-                </span>
-                <span className="grid size-11 place-items-center rounded-xl bg-brand-50 text-brand-600">
-                  <Icon className="size-5" aria-hidden />
-                </span>
-                <div>
-                  <h3 className="text-base font-bold text-ink">{step.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-muted">{step.text}</p>
+                  <Icon
+                    className={cn(
+                      'size-16',
+                      step.icon === 'key' ? 'text-secondary' : 'text-accent-deeper',
+                    )}
+                    strokeWidth={1.6}
+                    aria-hidden
+                  />
                 </div>
-                <ul className="flex flex-col gap-2">
+                <h3 className="mb-2 text-[23px] leading-snug text-ink">{step.title}</h3>
+                <p className="text-[16.5px] leading-relaxed text-ink-soft">{step.text}</p>
+                <ul className="mt-4 grid gap-2.5 border-t-[1.5px] border-dashed border-line pt-4">
                   {step.points.map((point) => (
-                    <li key={point} className="flex items-start gap-2 text-xs text-ink-soft">
-                      <Check className="mt-0.5 size-3.5 shrink-0 text-brand-600" aria-hidden />
+                    <li key={point} className="flex items-start gap-2.5 text-[15.5px] text-ink-soft">
+                      <span aria-hidden className="mt-[0.55em] size-2 shrink-0 rounded-full bg-accent" />
                       {point}
                     </li>
                   ))}
                 </ul>
-                <Link
-                  to={step.link.to}
-                  className="mt-auto inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 transition-colors hover:text-brand-800"
-                >
+                <Link to={step.link.to} className="link-arrow mt-auto pt-3 text-[15px]">
                   {step.link.label}
                   <ArrowRight className="size-4" aria-hidden />
                 </Link>
-              </Card>
+              </div>
             );
           })}
         </StaggerList>
       </Section>
 
-      <Section className="border-y border-line/60 bg-surface/50">
+      <Section className="border-y border-line bg-canvas-alt">
         <SectionHeading
           eyebrow="Способы получения"
           title="Два способа получить номер"
           description="Курьеров и почты нет: eSIM приходит на e-mail, пластиковая SIM-карта ждёт вас в салоне МегаФона."
         />
-        <StaggerList className="mt-8 grid gap-4 lg:grid-cols-2">
+        <StaggerList className="grid gap-5 lg:grid-cols-2">
           {DELIVERY_OPTIONS.map((option) => {
             const Icon = option.value === 'eSIM' ? Nfc : Store;
+            const isEsim = option.value === 'eSIM';
             return (
-              <Card
+              <div
                 key={option.value}
                 className={cn(
-                  'flex h-full flex-col gap-4 p-5 sm:p-6',
-                  option.value === 'eSIM' && 'border-brand-300 shadow-lift',
+                  'flex h-full flex-col gap-4 overflow-hidden rounded-xl border-[1.5px] border-line p-[clamp(22px,2.8vw,34px)] shadow-soft transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-lift motion-reduce:transform-none',
+                  isEsim ? 'bg-delivery-esim' : 'bg-delivery-salon',
                 )}
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600">
-                      <Icon className="size-5" aria-hidden />
-                    </span>
-                    <div>
-                      <h3 className="text-base font-bold text-ink">{option.title}</h3>
-                      <p className="mt-0.5 text-xs text-ink-muted">{option.subtitle}</p>
-                    </div>
-                  </div>
-                  <Badge
-                    variant={option.value === 'eSIM' ? 'secondary' : 'outline'}
-                    className={option.value === 'eSIM' ? 'bg-brand-100 text-brand-800' : 'bg-surface'}
+                <div className="flex flex-wrap items-start gap-3.5">
+                  <span
+                    className={cn(
+                      'grid size-[58px] shrink-0 place-items-center rounded-[18px] border-[1.5px]',
+                      isEsim
+                        ? 'border-accent-tint-border bg-accent-tint text-accent-deeper'
+                        : 'border-[#D9C9E8] bg-secondary-tint text-secondary',
+                    )}
                   >
-                    {option.value === 'eSIM' ? 'Быстрее всего' : 'Сегодня'}
-                  </Badge>
+                    <Icon className="size-7" aria-hidden />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-[25px] leading-tight text-ink">{option.title}</h3>
+                    <p className="mt-0.5 text-base font-semibold text-ink-muted">{option.subtitle}</p>
+                  </div>
+                  <span
+                    className={cn(
+                      'rounded-pill px-3 py-1.5 text-[12.5px] font-extrabold uppercase tracking-[0.05em]',
+                      isEsim ? 'bg-accent text-white' : 'bg-secondary-tint text-secondary',
+                    )}
+                  >
+                    {isEsim ? 'Быстрее всего' : 'Сегодня'}
+                  </span>
                 </div>
-                <ul className="flex flex-col gap-2.5">
+                <ul className="mb-auto flex flex-col gap-2.5 text-base text-ink-soft">
                   {option.points.map((point) => (
-                    <li key={point} className="flex items-start gap-2.5 text-sm text-ink-soft">
-                      <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-700">
-                        <Check className="size-3" strokeWidth={3} aria-hidden />
+                    <li key={point} className="flex items-start gap-2.5">
+                      <span
+                        className={cn(
+                          'mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-white',
+                          isEsim ? 'bg-accent' : 'bg-secondary',
+                        )}
+                      >
+                        <Check className="size-3" strokeWidth={4} aria-hidden />
                       </span>
                       {point}
                     </li>
                   ))}
                 </ul>
-                <div className="mt-auto flex flex-wrap gap-2 pt-1">
+                <div className="flex flex-wrap gap-2.5 pt-1">
                   <Link
-                    to={option.value === 'eSIM' ? '/tariffs' : '/numbers'}
-                    className={cn(buttonVariants({ variant: 'outline' }))}
-                  >
-                    {option.value === 'eSIM' ? 'Подобрать тариф' : 'Выбрать номер'}
-                    <ArrowRight className="size-4" aria-hidden />
-                  </Link>
-                  <Link
-                    to="/faq"
+                    to={isEsim ? '/tariffs' : '/numbers'}
                     className={cn(buttonVariants({ variant: 'ghost' }))}
                   >
+                    {isEsim ? 'Подобрать тариф' : 'Выбрать номер'}
+                    <ArrowRight className="size-[18px]" aria-hidden />
+                  </Link>
+                  <Link to="/faq" className={cn(buttonVariants({ variant: 'ghost' }))}>
                     Частые вопросы
                   </Link>
                 </div>
-              </Card>
+              </div>
             );
           })}
         </StaggerList>
-        <Reveal delay={0.1}>
-          <p className="mt-4 flex items-start gap-2 rounded-card border border-line bg-surface px-4 py-3 text-xs leading-relaxed text-ink-muted">
-            <Clock className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden />
+        <Reveal delay={0.06}>
+          <p className="mt-[18px] flex items-start gap-2.5 text-[14.5px] leading-relaxed text-ink-muted">
+            <Clock className="mt-0.5 size-4 shrink-0 text-secondary" aria-hidden />
             Перенос своего номера к МегаФону — бесплатно и до 8 рабочих дней. Старый номер работает до
             момента переноса. Поддержка: {CONTACT_PHONE_DISPLAY}, ежедневно 8:00–22:00.
           </p>
@@ -180,34 +198,40 @@ export default function HowPage() {
           title="Спокойно на каждом шаге"
           description="Официальное оформление у МегаФона, понятные условия и возврат, если что-то пошло не так."
         />
-        <StaggerList className="mt-8 grid gap-4 md:grid-cols-3">
+        <StaggerList className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {GUARANTEES.map((item) => {
             const Icon = GUARANTEE_ICONS[item.icon] ?? Check;
             return (
-              <Card key={item.title} className="flex h-full flex-col gap-3 p-5 sm:p-6">
-                <span className="grid size-11 place-items-center rounded-xl bg-brand-50 text-brand-600">
-                  <Icon className="size-5" aria-hidden />
+              <div
+                key={item.title}
+                className="flex h-full flex-col gap-2.5 rounded-xl border-[1.5px] border-line bg-surface p-6 shadow-soft"
+              >
+                <span className="mb-1 grid size-[52px] place-items-center rounded-2xl border-[1.5px] border-accent-tint-border bg-accent-tint text-accent-deeper">
+                  <Icon className="size-6" aria-hidden />
                 </span>
-                <h3 className="text-base font-bold text-ink">{item.title}</h3>
-                <p className="text-sm leading-relaxed text-ink-muted">{item.text}</p>
-              </Card>
+                <h3 className="text-xl text-ink">{item.title}</h3>
+                <p className="text-[15.5px] leading-relaxed text-ink-soft">{item.text}</p>
+              </div>
             );
           })}
         </StaggerList>
-        <Reveal delay={0.1}>
-          <p className="mt-4 text-xs leading-relaxed text-ink-muted">
-            Возврат денег за активированную SIM-карту невозможен по закону «О связи», но мы поможем
-            сменить тариф без потери номера. Возврат стоимости номера — если SIM не активирована.
-            Остались вопросы? Позвоните на{' '}
-            <a href={`tel:${CONTACT_PHONE_TEL}`} className="font-semibold text-brand-700 hover:underline">
-              {CONTACT_PHONE_DISPLAY}
-            </a>
-            .
+        <Reveal delay={0.06}>
+          <p className="mt-4 flex gap-2.5 rounded-md bg-good-tint px-4 py-3.5 text-[14.5px] font-semibold leading-relaxed text-[#006633]">
+            <Check className="mt-0.5 size-4 shrink-0" strokeWidth={3} aria-hidden />
+            <span>
+              Возврат денег за активированную SIM-карту невозможен по закону «О связи», но мы поможем
+              сменить тариф без потери номера. Возврат стоимости номера — если SIM не активирована.
+              Остались вопросы? Позвоните на{' '}
+              <a href={`tel:${CONTACT_PHONE_TEL}`} className="inline-link-target font-bold underline underline-offset-4">
+                {CONTACT_PHONE_DISPLAY}
+              </a>
+              .
+            </span>
           </p>
         </Reveal>
       </Section>
 
-      <Section className="pt-4">
+      <Section className="pt-0">
         <CtaBanner
           title="Готовы выбрать номер?"
           description="Красивые номера МегаФона с подключением eSIM за 5 минут или выдачей в салоне. Тариф подберём следующим шагом."

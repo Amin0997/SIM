@@ -1,8 +1,11 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { CartItem, CartItemKind } from '@/types';
 import type { RootState } from '@/app/store';
-import { checkout } from '@/features/orders/ordersSlice';
 
+/**
+ * Корзина — клиентское состояние. Товары резолвятся в каталог из API, поэтому
+ * в слайсе храним только `{ kind, id, qty }`, а не копии продуктов.
+ */
 export interface CartState {
   items: CartItem[];
 }
@@ -29,12 +32,12 @@ export const cartSlice = createSlice({
       if (!exists) state.items.push({ kind: 'number', id: action.payload, qty: 1 });
     },
     addTariff(state, action: PayloadAction<{ id: string; qty?: number }>) {
-      const qty = Math.min(Math.max(action.payload.qty ?? 1, 1), 99);
+      const qty = Math.min(Math.max(action.payload.qty ?? 1, 1), 10);
       const existing = state.items.find(
         (item) => item.kind === 'tariff' && item.id === action.payload.id,
       );
       if (existing) {
-        existing.qty = Math.min(existing.qty + qty, 99);
+        existing.qty = Math.min(existing.qty + qty, 10);
         return;
       }
       state.items.push({ kind: 'tariff', id: action.payload.id, qty });
@@ -48,7 +51,7 @@ export const cartSlice = createSlice({
       const { kind, id, qty } = action.payload;
       const item = state.items.find((entry) => entry.kind === kind && entry.id === id);
       if (!item) return;
-      item.qty = kind === 'number' ? 1 : Math.min(Math.max(Math.round(qty), 1), 99);
+      item.qty = kind === 'number' ? 1 : Math.min(Math.max(Math.round(qty), 1), 10);
     },
     clear(state) {
       state.items = [];
@@ -56,12 +59,6 @@ export const cartSlice = createSlice({
     setCartItems(state, action: PayloadAction<CartItem[]>) {
       state.items = action.payload;
     },
-  },
-  extraReducers: (builder) => {
-    // Оформление заказа очищает корзину (см. ordersSlice.checkout).
-    builder.addCase(checkout, (state) => {
-      state.items = [];
-    });
   },
 });
 

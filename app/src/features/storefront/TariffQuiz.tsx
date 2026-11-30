@@ -17,9 +17,7 @@ import {
   Wifi,
 } from 'lucide-react';
 import type { Tariff } from '@/types';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { useCart } from '@/features/cart/useCart';
 import { useAppSelector } from '@/app/hooks';
 import { formatPrice, cn } from '@/lib/utils';
@@ -80,6 +78,7 @@ const MINUTES_OPTIONS: readonly Option<QuizMinutes>[] = [
 
 const STEP_LABELS = ['Для чего', 'Сколько ГБ', 'Сколько минут'] as const;
 
+/** Вариант ответа — `quiz-option` старого сайта: белая карточка 2px, при выборе — мятная. */
 function OptionButton<T extends string>({
   option,
   selected,
@@ -96,29 +95,28 @@ function OptionButton<T extends string>({
       onClick={() => onSelect(option.value)}
       aria-pressed={selected}
       className={cn(
-        'flex min-h-[92px] items-start gap-3 rounded-xl border-2 p-4 text-left transition-[border-color,background-color,box-shadow,transform] duration-200',
-        'hover:-translate-y-0.5 hover:shadow-soft active:scale-[0.99] motion-reduce:transform-none',
+        'flex min-h-[104px] flex-col items-start justify-center gap-2.5 rounded-lg border-2 bg-surface p-4 text-left text-[17px] font-bold text-ink transition-[border-color,background-color,box-shadow,transform] duration-160',
+        'hover:-translate-y-0.5 hover:border-accent hover:shadow-soft motion-reduce:transform-none sm:min-h-[112px]',
         selected
-          ? 'border-brand-500 bg-brand-50/80 shadow-soft'
-          : 'border-line bg-surface hover:border-brand-300',
+          ? 'border-accent bg-accent-tint shadow-[0_0_0_4px_rgba(0,185,86,0.14)]'
+          : 'border-line-strong',
       )}
     >
-      <span
-        className={cn(
-          'grid size-9 shrink-0 place-items-center rounded-xl transition-colors',
-          selected ? 'bg-brand-500 text-white' : 'bg-brand-50 text-brand-600',
-        )}
-      >
-        <Icon className="size-4.5" aria-hidden />
+      <span className="flex w-full items-center gap-2.5">
+        <Icon
+          className={cn('size-5 shrink-0', selected ? 'text-accent-deeper' : 'text-accent')}
+          strokeWidth={2.2}
+          aria-hidden
+        />
+        <span className="min-w-0 flex-1">{option.title}</span>
+        {selected ? (
+          <span className="grid size-5 shrink-0 place-items-center rounded-full bg-accent text-white">
+            <Check className="size-3" strokeWidth={4} aria-hidden />
+          </span>
+        ) : null}
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center justify-between gap-2">
-          <span className="text-sm font-bold text-ink">{option.title}</span>
-          {selected ? <Check className="size-4 shrink-0 text-brand-600" aria-hidden /> : null}
-        </span>
-        <span className="mt-0.5 block text-xs leading-relaxed text-ink-muted">
-          {option.description}
-        </span>
+      <span className="text-left text-sm font-semibold leading-snug text-ink-muted">
+        {option.description}
       </span>
     </button>
   );
@@ -128,7 +126,10 @@ interface TariffQuizProps {
   tariffs: Tariff[];
 }
 
-/** Подбор тарифа за три вопроса: цель, гигабайты, минуты → рекомендация. */
+/**
+ * Подбор тарифа за три вопроса — «quiz-card» старого сайта:
+ * тёмная левая колонка с зелёным радиальным свечением и белая правая с шагами.
+ */
 export function TariffQuiz({ tariffs }: TariffQuizProps) {
   const cart = useCart();
   const reduce = useReducedMotion();
@@ -143,6 +144,8 @@ export function TariffQuiz({ tariffs }: TariffQuizProps) {
   );
 
   const currentAnswer = step === 0 ? purpose : step === 1 ? gb : minutes;
+  const activeIndex = result ? 2 : step;
+  const progress = `${((activeIndex + 1) / 3) * 100}%`;
 
   const finish = () => {
     if (!purpose || !gb || !minutes) return;
@@ -170,115 +173,105 @@ export function TariffQuiz({ tariffs }: TariffQuizProps) {
 
   return (
     <section id="quiz" className="scroll-mt-24">
-      <Card className="overflow-hidden p-0">
-        <div className="border-b border-line bg-canvas/50 px-5 py-5 sm:px-7">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-brand-700">
-                <Sparkles className="size-3.5" aria-hidden />
-                Подбор тарифа
-              </p>
-              <h2 className="mt-2 text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
-                Подберём тариф за три вопроса
-              </h2>
-              <p className="mt-1 text-sm text-ink-muted">
-                Ответьте на три простых вопроса — покажем подходящий тариф МегаФона.
-              </p>
-            </div>
-            <Badge variant="secondary">~30 секунд</Badge>
-          </div>
-          <ol className="mt-5 grid grid-cols-3 gap-2">
-            {STEP_LABELS.map((label, index) => (
-              <li key={label} className="flex flex-col gap-1.5">
-                <span
-                  className={cn(
-                    'h-1.5 rounded-pill transition-colors',
-                    index <= (result ? 2 : step) ? 'bg-brand-500' : 'bg-line',
-                  )}
-                />
-                <span
-                  className={cn(
-                    'text-[11px] font-semibold',
-                    index === (result ? 2 : step) ? 'text-brand-700' : 'text-ink-muted',
-                  )}
-                >
-                  {index + 1}. {label}
-                </span>
+      <div className="grid overflow-hidden rounded-[36px] bg-ink text-mint-ink shadow-deep lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <aside className="bg-quiz-ink relative flex flex-col px-[clamp(24px,3.4vw,48px)] py-[clamp(28px,3.4vw,48px)] pb-2">
+          <p className="mb-3 inline-flex items-center gap-2 text-[14px] font-extrabold uppercase tracking-[0.1em] text-mint-soft">
+            <span aria-hidden className="h-1 w-[22px] rounded-[2px] bg-mint-soft" />
+            Подбор тарифа
+          </p>
+          <h2 className="text-[clamp(28px,3vw,38px)] leading-[1.12] tracking-[-0.015em] text-mint-ink">
+            Подберём тариф за три вопроса
+          </h2>
+          <p className="mt-4 max-w-[42ch] text-[17px] leading-relaxed text-[#D5E7DD]">
+            Ответьте на три простых вопроса — покажем подходящий тариф МегаФона. Без анкет и звонков,
+            примерно 30 секунд.
+          </p>
+          <ul className="mt-auto flex flex-wrap gap-2 pt-6">
+            {['Только МегаФон', 'eSIM или салон', 'Подключим к номеру'].map((item) => (
+              <li
+                key={item}
+                className="inline-flex items-center gap-1.5 rounded-pill bg-white/10 px-3 py-1.5 text-[13px] font-bold text-mint-ink"
+              >
+                <Check className="size-3.5 text-mint-soft" strokeWidth={3} aria-hidden />
+                {item}
               </li>
             ))}
-          </ol>
-        </div>
+          </ul>
+        </aside>
 
-        <div className="px-5 py-6 sm:px-7">
-          {result ? (
-            <motion.div
-              initial={reduce ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, ease: EASE }}
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge className="gap-1">
-                  <Sparkles className="size-3" aria-hidden />
-                  Рекомендуем
-                </Badge>
-                <span className="text-xs text-ink-muted">по вашим ответам</span>
-              </div>
-              <div className="mt-4 grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-                <div>
-                  <h3 className="text-2xl font-extrabold tracking-tight text-ink">{result.name}</h3>
-                  <div className="mt-1 flex items-baseline gap-2">
-                    <span className="text-xl font-extrabold text-ink tabular-nums">
-                      {formatPrice(result.price)}
-                    </span>
-                    <span className="text-xs text-ink-muted">/ месяц</span>
-                  </div>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-muted">{result.description}</p>
-                  <ul className="mt-4 flex flex-wrap gap-1.5">
-                    <li className="inline-flex items-center gap-1.5 rounded-pill bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-800">
-                      <Wifi className="size-3.5" aria-hidden />
-                      {formatGb(tariffInternet(result))}
-                    </li>
-                    <li className="inline-flex items-center gap-1.5 rounded-pill bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-800">
-                      <Phone className="size-3.5" aria-hidden />
-                      {formatMinutes(tariffMinutes(result))}
-                    </li>
-                    <li className="inline-flex items-center gap-1.5 rounded-pill bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-800">
-                      {result.formats.join(' / ')}
-                    </li>
-                  </ul>
+        <div className="flex min-h-[420px] flex-col gap-5 bg-surface px-[clamp(22px,3vw,40px)] py-[clamp(22px,3vw,40px)] text-ink">
+          <div className="flex items-center gap-4">
+            <div className="h-2.5 flex-1 overflow-hidden rounded-md bg-accent-tint">
+              <span
+                className="block h-full rounded-md bg-accent transition-[width] duration-300"
+                style={{ width: progress }}
+              />
+            </div>
+            <span className="whitespace-nowrap text-sm font-extrabold uppercase tracking-[0.06em] text-ink-muted">
+              Шаг {activeIndex + 1} из 3
+            </span>
+          </div>
+
+          <div className="flex-1">
+            {result ? (
+              <motion.div
+                initial={reduce ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2, ease: EASE }}
+                className="grid gap-4"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-2 rounded-pill bg-good-tint px-3.5 py-1.5 text-[14.5px] font-extrabold text-good">
+                    <Sparkles className="size-4" aria-hidden />
+                    Рекомендуем
+                  </span>
+                  <span className="text-sm text-ink-muted">по вашим ответам</span>
                 </div>
-                <div className="flex flex-col justify-center gap-2">
+                <div className="grid gap-4 rounded-lg border-2 border-line-strong bg-canvas p-5 sm:grid-cols-[1fr_auto] sm:items-center">
+                  <div className="min-w-0">
+                    <h3 className="text-[22px] text-ink">{result.name}</h3>
+                    <p className="mt-1 text-[15.5px] font-semibold text-ink-soft">
+                      {formatGb(tariffInternet(result))} · {formatMinutes(tariffMinutes(result))} ·
+                      соцсети {result.packages.some((p) => p.socialUnlimited) ? 'безлимит' : 'по тарифу'}
+                    </p>
+                    <p className="mt-2 text-sm leading-relaxed text-ink-muted">{result.description}</p>
+                  </div>
+                  <div className="text-left sm:text-right">
+                    <b className="block text-[30px] font-extrabold leading-none tracking-[-0.02em] text-ink tabular-nums">
+                      {formatPrice(result.price)}
+                    </b>
+                    <span className="text-sm font-semibold text-ink-muted">/ месяц</span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2.5">
                   {resultInCart ? (
                     <Button variant="secondary" onClick={cart.openCart}>
-                      <Check className="size-4" aria-hidden />
+                      <Check className="size-[18px]" aria-hidden />
                       Уже в корзине — открыть
                     </Button>
                   ) : (
-                    <Button onClick={() => cart.addTariff(result)}>
-                      Добавить в корзину
-                    </Button>
+                    <Button onClick={() => cart.addTariff(result)}>Добавить в корзину</Button>
                   )}
-                  <Button variant="outline" onClick={reset}>
-                    <RotateCcw className="size-4" aria-hidden />
+                  <Button variant="ghost" onClick={reset}>
+                    <RotateCcw className="size-[18px]" aria-hidden />
                     Подобрать заново
                   </Button>
-                  <p className="text-center text-[11px] leading-relaxed text-ink-muted">
-                    Тариф подключится к номеру, который вы выбрали на шаге 1.
-                  </p>
                 </div>
-              </div>
-            </motion.div>
-          ) : (
-            <>
+                <p className="text-sm text-ink-muted">
+                  Тариф подключится к номеру, который вы выбрали на шаге 1, — способ получения (eSIM
+                  или салон) выберете при оформлении.
+                </p>
+              </motion.div>
+            ) : (
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={step}
-                  initial={reduce ? false : { opacity: 0, x: 18 }}
+                  initial={reduce ? false : { opacity: 0, x: 14 }}
                   animate={{ opacity: 1, x: 0 }}
-                  exit={reduce ? undefined : { opacity: 0, x: -18 }}
-                  transition={{ duration: 0.22, ease: EASE }}
+                  exit={reduce ? undefined : { opacity: 0, x: -14 }}
+                  transition={{ duration: 0.18, ease: EASE }}
                 >
-                  <p className="text-sm font-bold text-ink">
+                  <p className="text-[clamp(22px,2.2vw,28px)] font-bold leading-snug text-ink">
                     {step === 0
                       ? 'Для чего вам нужен номер?'
                       : step === 1
@@ -290,6 +283,11 @@ export function TariffQuiz({ tariffs }: TariffQuizProps) {
                     role="group"
                     aria-label={`Вопрос ${step + 1} из 3`}
                   >
+                    {step === 2 ? (
+                      <span className="hidden" aria-hidden>
+                        {STEP_LABELS[2]}
+                      </span>
+                    ) : null}
                     {step === 0
                       ? PURPOSE_OPTIONS.map((option) => (
                           <OptionButton
@@ -319,26 +317,23 @@ export function TariffQuiz({ tariffs }: TariffQuizProps) {
                   </div>
                 </motion.div>
               </AnimatePresence>
-            </>
-          )}
-        </div>
+            )}
+          </div>
 
-        {!result ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-canvas/40 px-5 py-4 sm:px-7">
-            <Button variant="ghost" onClick={back} disabled={step === 0}>
-              <ArrowLeft className="size-4" aria-hidden />
-              Назад
-            </Button>
-            <div className="flex items-center gap-3">
-              <span className="text-xs text-ink-muted">Шаг {step + 1} из 3</span>
+          {!result ? (
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t-[1.5px] border-line pt-4">
+              <Button variant="ghost" onClick={back} disabled={step === 0}>
+                <ArrowLeft className="size-[18px]" aria-hidden />
+                Назад
+              </Button>
               <Button onClick={next} disabled={!currentAnswer}>
                 {step === 2 ? 'Показать рекомендацию' : 'Далее'}
-                <ArrowRight className="size-4" aria-hidden />
+                <ArrowRight className="size-[18px]" aria-hidden />
               </Button>
             </div>
-          </div>
-        ) : null}
-      </Card>
+          ) : null}
+        </div>
+      </div>
     </section>
   );
 }

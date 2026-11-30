@@ -1,13 +1,18 @@
 import type { Tariff, TariffPackage, Unlimited } from '@/types';
 
 export type TariffUse = 'calls' | 'internet' | 'devices';
-export type TariffSort = 'popular' | 'price-asc' | 'price-desc';
+export type TariffSort = 'price-asc' | 'price-desc' | 'newest';
 
 export const TARIFF_SORT_LABELS: Record<TariffSort, string> = {
-  popular: 'По популярности',
-  'price-asc': 'Сначала дешёвые',
-  'price-desc': 'Сначала дорогие',
+  'price-asc': 'По цене ↑',
+  'price-desc': 'По цене ↓',
+  newest: 'Сначала новые',
 };
+
+/** Порядок опций в селекте. Сортировки «по популярности» нет. */
+export const TARIFF_SORT_OPTIONS: readonly TariffSort[] = ['price-asc', 'price-desc', 'newest'];
+
+export const DEFAULT_TARIFF_SORT: TariffSort = 'newest';
 
 export const TARIFF_USE_FILTERS: readonly { value: TariffUse | 'all'; label: string }[] = [
   { value: 'all', label: 'Все' },
@@ -74,7 +79,7 @@ export function sortTariffs(items: Tariff[], sort: TariffSort): Tariff[] {
       result.sort((a, b) => b.price - a.price);
       break;
     default:
-      result.sort((a, b) => Number(b.popular) - Number(a.popular) || a.price - b.price);
+      result.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.price - b.price);
   }
   return result;
 }

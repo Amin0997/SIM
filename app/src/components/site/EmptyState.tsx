@@ -10,23 +10,21 @@ interface EmptyStateProps {
   className?: string;
 }
 
-/** Аккуратное пустое состояние вместо «пустоты» на странице. */
+/** Пустое состояние старого сайта: пунктирная рамка, иконка в мятной плашке. */
 export function EmptyState({ icon: Icon, title, description, action, className }: EmptyStateProps) {
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center gap-4 rounded-card border border-dashed border-line-strong bg-surface/70 px-6 py-14 text-center',
+        'grid justify-items-center gap-2.5 rounded-xl border-2 border-dashed border-line-strong bg-surface px-[clamp(20px,3vw,34px)] py-[clamp(28px,5vw,56px)] text-center',
         className,
       )}
     >
-      <span className="grid size-14 place-items-center rounded-2xl bg-brand-50 text-brand-600">
+      <span className="mb-1 grid size-12 place-items-center rounded-[15px] border-[1.5px] border-accent-tint-border bg-accent-tint text-accent-deeper">
         <Icon className="size-6" aria-hidden />
       </span>
-      <div className="max-w-sm">
-        <p className="text-base font-bold text-ink">{title}</p>
-        <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{description}</p>
-      </div>
-      {action}
+      <h3 className="text-[23px] font-extrabold tracking-tight text-ink">{title}</h3>
+      <p className="max-w-[46ch] text-pretty text-base leading-relaxed text-ink-soft">{description}</p>
+      {action ? <div className="mt-2.5">{action}</div> : null}
     </div>
   );
 }

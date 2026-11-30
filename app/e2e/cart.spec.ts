@@ -49,7 +49,7 @@ test.describe('Корзина', () => {
     const dialog = await openCartFromHeader(page);
 
     await expect(dialog.getByText('+7 925 999-99-99')).toBeVisible();
-    await expect(dialog.getByText('Количество: 1')).toBeVisible();
+    await expect(dialog.getByText('Красивые · номер МегаФона')).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Увеличить количество' })).toHaveCount(0);
   });
 });

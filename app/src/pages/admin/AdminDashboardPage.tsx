@@ -1,114 +1,132 @@
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import {
-  ArrowRight,
-  Banknote,
-  Database,
-  Plus,
-  ShoppingBag,
-  Smartphone,
-  Sparkles,
-  Wallet,
-  Zap,
-} from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { buttonVariants } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { ArrowRight, Plus, ShoppingBag, Smartphone, Wallet, Zap } from 'lucide-react';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useActiveNumbers, useActiveTariffs, useAllNumbers, useAllTariffs, useOrders } from '@/api/hooks';
+import { selectIsAuthenticated } from '@/features/session/sessionSlice';
 import { useAppSelector } from '@/app/hooks';
-import { selectNumbers } from '@/features/numbers/numbersSlice';
-import { selectTariffs } from '@/features/tariffs/tariffsSlice';
-import { selectOrders } from '@/features/orders/ordersSlice';
 import {
   AdminEmptyState,
+  AdminErrorState,
   AdminPageHeader,
   AdminStatCard,
 } from '@/features/admin/components';
 import { DASHBOARD_RECENT_ORDERS } from '@/features/admin/constants';
-import { resolveOrderLines } from '@/features/admin/orderItems';
+import { orderPositionsCount } from '@/features/admin/orderItems';
 import { formatDateTime, formatPrice, pluralizeRu } from '@/lib/utils';
 
-/** «Обзор»: счётчики, последние заказы и быстрые действия. */
+/** «Обзор»: счётчики и последние заказы с сервера. */
 export default function AdminDashboardPage() {
-  const numbers = useAppSelector(selectNumbers);
-  const tariffs = useAppSelector(selectTariffs);
-  const orders = useAppSelector(selectOrders);
+  const isAuthenticated = useAppSelector(selectIsAuthenticated);
+  const numbers = useAllNumbers();
+  const tariffs = useAllTariffs();
+  const activeNumbers = useActiveNumbers();
+  const activeTariffs = useActiveTariffs();
+  const orders = useOrders(isAuthenticated);
   const reduceMotion = useReducedMotion();
 
-  const activeNumbersCount = numbers.filter((numberDoc) => numberDoc.active).length;
-  const activeTariffsCount = tariffs.filter((tariff) => tariff.active).length;
-  const popularTariffsCount = tariffs.filter((tariff) => tariff.popular).length;
+  const numbersError = numbers.isError || activeNumbers.isError;
+  const tariffsError = tariffs.isError || activeTariffs.isError;
 
-  const ordersTotal = orders.reduce((sum, order) => sum + order.total, 0);
-  const averageOrder = orders.length > 0 ? ordersTotal / orders.length : 0;
-  const recentOrders = orders.slice(0, DASHBOARD_RECENT_ORDERS);
+  const activeNumbersCount = activeNumbers.items.length;
+  const popularTariffsCount = tariffs.items.filter((tariff) => tariff.popular).length;
+
+  const ordersTotal = orders.items.reduce((sum, order) => sum + order.total, 0);
+  const averageOrder = orders.items.length > 0 ? ordersTotal / orders.items.length : 0;
+  const recentOrders = orders.items.slice(0, DASHBOARD_RECENT_ORDERS);
+
+  const statsLoading = numbers.isLoading || tariffs.isLoading || orders.isLoading;
+  const statsFailed = (numbersError || tariffsError) && numbers.isLoading === false;
 
   return (
     <div>
       <AdminPageHeader
         title="Обзор"
-        description="Коротко о том, что сейчас в каталоге и магазине. Данные общие с витриной — изменения видны сразу."
+        description="Коротко о том, что сейчас в каталоге и магазине. Данные приходят с сервера — изменения из админки сразу видны на витрине."
       >
         <Link to="/admin/numbers/new" className={buttonVariants({ variant: 'primary', size: 'md' })}>
           <Plus className="size-4" aria-hidden />
           Добавить номер
         </Link>
-        <Link
-          to="/admin/tariffs/new"
-          className={buttonVariants({ variant: 'outline', size: 'md' })}
-        >
+        <Link to="/admin/tariffs/new" className={buttonVariants({ variant: 'outline', size: 'md' })}>
           <Plus className="size-4" aria-hidden />
           Добавить тариф
         </Link>
       </AdminPageHeader>
 
+      {statsFailed && numbers.items.length === 0 && tariffs.items.length === 0 ? (
+        <AdminErrorState
+          title="Сервер недоступен"
+          message={numbers.errorMessage ?? tariffs.errorMessage ?? 'Не удалось загрузить каталог.'}
+          onRetry={() => {
+            numbers.refetch();
+            tariffs.refetch();
+            activeNumbers.refetch();
+            activeTariffs.refetch();
+          }}
+          isRetrying={numbers.isFetching || tariffs.isFetching}
+        />
+      ) : null}
+
       <section aria-label="Счётчики" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <AdminStatCard
-          icon={Smartphone}
-          label="Номера"
-          value={numbers.length}
-          hint={`${activeNumbersCount} активных · ${pluralizeRu(numbers.length, ['позиция', 'позиции', 'позиций'])}`}
-          index={0}
-        />
-        <AdminStatCard
-          icon={Zap}
-          label="Тарифы"
-          value={tariffs.length}
-          hint={`${activeTariffsCount} активных · ${popularTariffsCount} «хитов»`}
-          index={1}
-        />
-        <AdminStatCard
-          icon={ShoppingBag}
-          label="Заказы"
-          value={orders.length}
-          hint={
-            orders.length > 0
-              ? `Средний чек ${formatPrice(averageOrder)}`
-              : 'Пока ни одного заказа'
-          }
-          index={2}
-        />
-        <AdminStatCard
-          icon={Wallet}
-          label="Сумма заказов"
-          value={formatPrice(ordersTotal)}
-          hint="Суммарно по всем оформленным заказам"
-          index={3}
-        />
+        {statsLoading ? (
+          Array.from({ length: 4 }, (_, index) => (
+            <Card key={index} className="flex items-start gap-3.5 p-4 sm:p-5">
+              <Skeleton className="size-11 shrink-0" />
+              <div className="w-full space-y-2">
+                <Skeleton className="h-3 w-20 rounded-md" />
+                <Skeleton className="h-6 w-16 rounded-md" />
+                <Skeleton className="h-3 w-24 rounded-md" />
+              </div>
+            </Card>
+          ))
+        ) : (
+          <>
+            <AdminStatCard
+              icon={Smartphone}
+              label="Номера"
+              value={numbers.items.length}
+              hint={`${activeNumbersCount} активных · ${pluralizeRu(numbers.items.length, ['позиция', 'позиции', 'позиций'])}`}
+              index={0}
+            />
+            <AdminStatCard
+              icon={Zap}
+              label="Тарифы"
+              value={tariffs.items.length}
+              hint={`${activeTariffs.items.length} активных · ${popularTariffsCount} «хитов»`}
+              index={1}
+            />
+            <AdminStatCard
+              icon={ShoppingBag}
+              label="Заказы"
+              value={orders.items.length}
+              hint={
+                orders.items.length > 0
+                  ? `Средний чек ${formatPrice(averageOrder)}`
+                  : 'Пока ни одного заказа'
+              }
+              index={2}
+            />
+            <AdminStatCard
+              icon={Wallet}
+              label="Сумма заказов"
+              value={formatPrice(ordersTotal)}
+              hint="Суммарно по всем оформленным заказам"
+              index={3}
+            />
+          </>
+        )}
       </section>
 
-      <div className="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-[1.5fr_1fr]">
+      <div className="mt-5">
         <motion.div
           initial={reduceMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, delay: 0.1 }}
         >
-          <Card className="h-full">
+          <Card>
             <CardHeader className="flex-row items-start justify-between gap-3 pb-4">
               <div>
                 <CardTitle>Последние заказы</CardTitle>
@@ -123,7 +141,28 @@ export default function AdminDashboardPage() {
               </Link>
             </CardHeader>
             <CardContent>
-              {recentOrders.length === 0 ? (
+              {orders.isLoading ? (
+                <div className="space-y-3">
+                  {Array.from({ length: 3 }, (_, index) => (
+                    <div key={index} className="flex items-center gap-3">
+                      <Skeleton className="size-10 shrink-0 rounded-lg" />
+                      <div className="flex-1 space-y-2">
+                        <Skeleton className="h-4 w-48 max-w-full rounded-md" />
+                        <Skeleton className="h-3 w-32 rounded-md" />
+                      </div>
+                      <Skeleton className="h-5 w-20 rounded-md" />
+                    </div>
+                  ))}
+                </div>
+              ) : orders.isError ? (
+                <AdminErrorState
+                  className="py-8"
+                  title="Не удалось загрузить заказы"
+                  message={orders.errorMessage ?? 'Попробуйте повторить запрос.'}
+                  onRetry={orders.refetch}
+                  isRetrying={orders.isFetching}
+                />
+              ) : recentOrders.length === 0 ? (
                 <AdminEmptyState
                   icon={ShoppingBag}
                   title="Заказов пока нет"
@@ -137,8 +176,7 @@ export default function AdminDashboardPage() {
               ) : (
                 <ul className="divide-y divide-line">
                   {recentOrders.map((order) => {
-                    const lines = resolveOrderLines(order, numbers, tariffs);
-                    const itemsCount = lines.reduce((sum, line) => sum + line.qty, 0);
+                    const itemsCount = orderPositionsCount(order);
                     return (
                       <li key={order.id}>
                         <Link
@@ -152,12 +190,12 @@ export default function AdminDashboardPage() {
                             <p className="truncate text-sm font-bold text-ink">
                               {order.customer.name || 'Без имени'}
                               <span className="ml-2 font-mono text-xs font-medium text-ink-muted">
-                                {order.id.slice(0, 14)}
+                                {order.id}
                               </span>
                             </p>
                             <p className="truncate text-xs text-ink-muted">
-                              {formatDateTime(order.createdAt)} ·{' '}
-                              {itemsCount} {pluralizeRu(itemsCount, ['позиция', 'позиции', 'позиций'])}
+                              {formatDateTime(order.createdAt)} · {itemsCount}{' '}
+                              {pluralizeRu(itemsCount, ['позиция', 'позиции', 'позиций'])}
                             </p>
                           </div>
                           <span className="shrink-0 text-sm font-extrabold text-ink tabular-nums">
@@ -172,85 +210,13 @@ export default function AdminDashboardPage() {
             </CardContent>
           </Card>
         </motion.div>
-
-        <div className="flex flex-col gap-4">
-          <motion.div
-            initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0.16 }}
-          >
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle>Быстрые действия</CardTitle>
-                <CardDescription>Самые частые задачи админки.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <Link
-                  to="/admin/numbers/new"
-                  className="flex min-h-12 items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-3 transition-colors hover:border-brand-300 hover:bg-brand-50/50"
-                >
-                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600">
-                    <Smartphone className="size-4" aria-hidden />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold text-ink">Новый номер</span>
-                    <span className="block text-xs text-ink-muted">Категория, скидка, формат</span>
-                  </span>
-                  <Plus className="size-4 shrink-0 text-ink-muted" aria-hidden />
-                </Link>
-                <Link
-                  to="/admin/tariffs/new"
-                  className="flex min-h-12 items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-3 transition-colors hover:border-brand-300 hover:bg-brand-50/50"
-                >
-                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600">
-                    <Zap className="size-4" aria-hidden />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold text-ink">Новый тариф</span>
-                    <span className="block text-xs text-ink-muted">Пакеты, форматы, цена</span>
-                  </span>
-                  <Plus className="size-4 shrink-0 text-ink-muted" aria-hidden />
-                </Link>
-              </CardContent>
-            </Card>
-          </motion.div>
-
-          <motion.div
-            initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0.22 }}
-          >
-            <Card className="bg-gradient-to-br from-brand-50 to-surface">
-              <CardHeader className="pb-3">
-                <div className="flex items-center gap-2">
-                  <Badge variant="secondary">
-                    <Sparkles className="size-3" aria-hidden />
-                    Демо
-                  </Badge>
-                </div>
-                <CardTitle>Как хранятся данные</CardTitle>
-                <CardDescription>
-                  Сервера нет: номера, тарифы и заказы лежат в localStorage браузера (
-                  <code className="rounded bg-surface px-1 py-0.5 font-mono text-[11px] text-brand-800">
-                    megaton:v1
-                  </code>
-                  ). Изменения в админке сразу видны на витрине.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-wrap gap-2 text-xs font-medium text-ink-muted">
-                <span className="inline-flex items-center gap-1.5 rounded-pill bg-surface px-2.5 py-1.5">
-                  <Database className="size-3.5" aria-hidden />
-                  localStorage
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-pill bg-surface px-2.5 py-1.5">
-                  <Banknote className="size-3.5" aria-hidden />
-                  Без бэкенда
-                </span>
-              </CardContent>
-            </Card>
-          </motion.div>
-        </div>
       </div>
+
+      <p className="mt-4">
+        <Button variant="ghost" size="sm" onClick={() => orders.refetch()} disabled={orders.isFetching}>
+          Обновить данные
+        </Button>
+      </p>
     </div>
   );
 }

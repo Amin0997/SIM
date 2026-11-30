@@ -2,38 +2,54 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Smartphone } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
-import { useAppSelector } from '@/app/hooks';
-import { selectCartLines } from '@/features/cart/cartSelectors';
-import { CATEGORY_LABELS, FORMAT_LABELS, cn } from '@/lib/utils';
+import { useCartLines } from '@/api/hooks';
+import { CATEGORY_LABELS, cn } from '@/lib/utils';
 
-/** Панель выбранного номера на странице тарифов (шаг 2). */
+/** Панель выбранного номера на странице тарифов (шаг 2) — как `cart-num` / `selected-panel`. */
 export function SelectedNumberPanel({ className }: { className?: string }) {
-  const lines = useAppSelector(selectCartLines);
+  const { lines, isLoading } = useCartLines();
   const numberLines = lines.filter((line) => line.kind === 'number');
   const first = numberLines[0];
+
+  // Каталог ещё грузится — показываем скелетон, чтобы не пугать «сначала выберите номер».
+  if (isLoading) {
+    return (
+      <div
+        className={cn(
+          'flex min-h-[76px] items-center gap-3 rounded-md border-[1.5px] border-line bg-surface px-4 py-3.5',
+          className,
+        )}
+        aria-busy="true"
+      >
+        <span className="size-11 shrink-0 animate-pulse rounded-full bg-brand-100 motion-reduce:animate-none" />
+        <span className="h-4 w-56 max-w-full animate-pulse rounded-pill bg-brand-100 motion-reduce:animate-none" />
+        <span className="sr-only">Загрузка выбранного номера</span>
+      </div>
+    );
+  }
 
   if (!first || !first.number) {
     return (
       <div
         className={cn(
-          'flex flex-col gap-3 rounded-card border border-line bg-surface p-4 shadow-soft sm:flex-row sm:items-center sm:justify-between sm:p-5',
+          'flex flex-col gap-3 rounded-md border-[1.5px] border-dashed border-line-strong bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between',
           className,
         )}
       >
         <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600">
+          <span className="grid size-11 shrink-0 place-items-center rounded-[15px] border-[1.5px] border-line-strong bg-surface-2 text-ink-muted">
             <Smartphone className="size-5" aria-hidden />
           </span>
           <div>
-            <p className="text-sm font-bold text-ink">Сначала выберите номер</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+            <p className="text-[15.5px] font-bold text-ink">Сначала выберите номер</p>
+            <p className="mt-0.5 text-[14px] leading-snug text-ink-muted">
               Тариф подключается к номеру из шага 1. Выберите его — и вернитесь сюда.
             </p>
           </div>
         </div>
         <Link
           to="/numbers"
-          className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'shrink-0')}
+          className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'shrink-0')}
         >
           Выбрать номер
           <ArrowRight className="size-4" aria-hidden />
@@ -45,38 +61,36 @@ export function SelectedNumberPanel({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        'flex flex-col gap-4 rounded-card border border-brand-200 bg-brand-50/70 p-4 shadow-soft sm:flex-row sm:items-center sm:justify-between sm:p-5',
+        'flex flex-col gap-3 rounded-md border-2 border-accent bg-accent-tint px-4 py-3 text-ink sm:flex-row sm:items-center sm:justify-between',
         className,
       )}
     >
-      <div className="flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface text-brand-600 shadow-soft">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-white">
           <Smartphone className="size-5" aria-hidden />
         </span>
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700">
+        <div className="flex min-w-0 flex-col leading-tight">
+          <span className="text-[11.5px] font-extrabold uppercase tracking-[0.08em] text-accent-deeper">
             Шаг 1 · выбранный номер
-          </p>
-          <p className="mt-1 text-xl font-extrabold tracking-tight text-ink tabular-nums">
+          </span>
+          <b className="whitespace-nowrap text-[19px] font-extrabold tracking-[-0.01em] text-ink tabular-nums">
             {first.number.number}
-          </p>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
-            <span>
-              {CATEGORY_LABELS[first.number.category]} · {FORMAT_LABELS[first.number.format]}
-            </span>
+          </b>
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-semibold text-ink-soft">
+            {CATEGORY_LABELS[first.number.category]}
             {numberLines.length > 1 ? (
-              <Badge variant="secondary" className="bg-surface">
+              <Badge variant="outline" size="sm" className="bg-white">
                 + ещё {numberLines.length - 1}
               </Badge>
             ) : null}
-          </p>
+          </span>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="secondary" className="gap-1 bg-surface">
-          <Check className="size-3" aria-hidden />
+        <span className="inline-flex items-center gap-1.5 rounded-pill bg-surface px-3 py-1.5 text-[13px] font-extrabold text-accent-deeper">
+          <Check className="size-3.5" strokeWidth={3} aria-hidden />
           В корзине
-        </Badge>
+        </span>
         <Link to="/numbers" className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }))}>
           Выбрать другой
         </Link>

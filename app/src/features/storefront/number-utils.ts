@@ -1,14 +1,27 @@
 import type { NumberCategory, PhoneNumber } from '@/types';
 import { finalNumberPrice, numberDiscountPercent } from '@/lib/utils';
 
-export type NumberSort = 'popular' | 'price-asc' | 'price-desc' | 'discount';
+/**
+ * Сортировки номеров на витрине. Сортировки «по популярности» нет — только
+ * цена (в обе стороны), размер скидки и новизна.
+ */
+export type NumberSort = 'price-asc' | 'price-desc' | 'discount' | 'newest';
 
 export const NUMBER_SORT_LABELS: Record<NumberSort, string> = {
-  popular: 'По популярности',
-  'price-asc': 'Сначала дешёвые',
-  'price-desc': 'Сначала дорогие',
+  'price-asc': 'По цене ↑',
+  'price-desc': 'По цене ↓',
   discount: 'По размеру скидки',
+  newest: 'Сначала новые',
 };
+
+export const NUMBER_SORT_OPTIONS: readonly NumberSort[] = [
+  'price-asc',
+  'price-desc',
+  'discount',
+  'newest',
+];
+
+export const DEFAULT_NUMBER_SORT: NumberSort = 'newest';
 
 export const NUMBER_CATEGORY_FILTERS: readonly { value: NumberCategory | 'all'; label: string }[] = [
   { value: 'all', label: 'Все' },
@@ -39,33 +52,7 @@ export function numberOldPrice(number: PhoneNumber): number | null {
   return numberDiscountPercent(number) > 0 ? number.basePrice : null;
 }
 
-/**
- * Условная популярность для сортировки: «красивые» и «зеркальные» номера выше,
- * редкие сочетания цифр и метка «топ» добавляют вес.
- */
-export function popularityScore(number: PhoneNumber): number {
-  const categoryWeight: Record<NumberCategory, number> = {
-    красивые: 40,
-    зеркальные: 25,
-    простые: 10,
-  };
-
-  let repeated = 0;
-  const counts = new Map<string, number>();
-  for (const digit of number.suffix) {
-    counts.set(digit, (counts.get(digit) ?? 0) + 1);
-  }
-  for (const count of counts.values()) {
-    if (count >= 3) repeated += count * 5;
-    else if (count === 2) repeated += 3;
-  }
-
-  const topBonus = number.tags.some((tag) => tag.toLowerCase().includes('топ')) ? 8 : 0;
-  const discountBonus = numberDiscountPercent(number) * 0.2;
-
-  return categoryWeight[number.category] + repeated + topBonus + discountBonus;
-}
-
+/** Сортировка номеров по выбранному режиму. */
 export function sortNumbers(items: PhoneNumber[], sort: NumberSort): PhoneNumber[] {
   const result = [...items];
   switch (sort) {
@@ -84,7 +71,7 @@ export function sortNumbers(items: PhoneNumber[], sort: NumberSort): PhoneNumber
       break;
     default:
       result.sort(
-        (a, b) => popularityScore(b) - popularityScore(a) || finalNumberPrice(a) - finalNumberPrice(b),
+        (a, b) => b.createdAt.localeCompare(a.createdAt) || a.number.localeCompare(b.number),
       );
   }
   return result;

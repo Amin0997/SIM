@@ -1,11 +1,12 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
+/** Карточка старого сайта: рамка 1.5px, радиус 24px, мягкая тень. */
 export function Card({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       className={cn(
-        'rounded-card border border-line bg-surface text-ink shadow-soft',
+        'rounded-lg border-[1.5px] border-line bg-surface text-ink shadow-soft',
         className,
       )}
       {...props}
@@ -20,14 +21,14 @@ export function CardHeader({ className, ...props }: React.ComponentProps<'div'>)
 export function CardTitle({ className, ...props }: React.ComponentProps<'h3'>) {
   return (
     <h3
-      className={cn('text-lg font-bold leading-tight tracking-tight text-ink', className)}
+      className={cn('text-[21px] font-extrabold leading-tight tracking-tight text-ink', className)}
       {...props}
     />
   );
 }
 
 export function CardDescription({ className, ...props }: React.ComponentProps<'p'>) {
-  return <p className={cn('text-sm leading-relaxed text-ink-muted', className)} {...props} />;
+  return <p className={cn('text-[15.5px] leading-relaxed text-ink-soft', className)} {...props} />;
 }
 
 export function CardContent({ className, ...props }: React.ComponentProps<'div'>) {

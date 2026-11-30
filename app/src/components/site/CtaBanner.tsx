@@ -17,45 +17,47 @@ interface CtaBannerProps {
   className?: string;
 }
 
-/** Финальный призыв к действию: контрастная зелёная плашка. */
+/**
+ * Финальный призыв к действию — «cta-inline» старого сайта:
+ * зелёный градиент с радиальным блик, радиус 32px, светлая primary-кнопка.
+ */
 export function CtaBanner({ title, description, primary, secondary, className }: CtaBannerProps) {
   return (
     <Reveal className={className}>
-      <div className="relative isolate overflow-hidden rounded-card bg-gradient-to-br from-brand-700 via-brand-600 to-brand-800 p-6 text-white shadow-lift sm:p-10">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-16 -top-20 -z-10 size-64 rounded-full bg-white/10 blur-2xl"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -bottom-24 left-1/3 -z-10 size-72 rounded-full bg-brand-300/20 blur-3xl"
-        />
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="max-w-2xl">
-            <h2 className="text-balance text-xl font-extrabold tracking-tight sm:text-2xl">
+      <div className="bg-cta-green relative isolate overflow-hidden rounded-xl px-[clamp(22px,3vw,40px)] py-[clamp(22px,3vw,34px)] text-mint-ink shadow-deep">
+        <div className="flex flex-col items-start justify-between gap-5 md:flex-row md:items-center">
+          <div className="min-w-0">
+            <h2 className="max-w-[26ch] text-[clamp(24px,2.8vw,34px)] font-extrabold leading-[1.12] tracking-tight text-mint-ink">
               {title}
             </h2>
-            <p className="mt-2 text-pretty text-sm leading-relaxed text-brand-50/90 sm:text-base">
+            <p className="mt-2 max-w-[58ch] text-pretty text-base leading-relaxed text-[#DFF8E9]">
               {description}
             </p>
           </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="flex w-full flex-wrap gap-3 md:w-auto md:shrink-0">
             <Link
               to={primary.to}
               className={cn(
-                buttonVariants({ variant: 'primary', size: 'lg' }),
-                'bg-white text-brand-800 hover:bg-brand-50',
+                buttonVariants({ size: 'lg' }),
+                'flex-1 basis-[150px] md:flex-none',
+                'bg-mint-ink text-accent-deeper shadow-[0_5px_0_rgba(5,60,32,0.55),0_14px_24px_-14px_rgba(0,0,0,0.35)]',
+                'hover:bg-white hover:shadow-[0_7px_0_rgba(5,60,32,0.55),0_20px_28px_-14px_rgba(0,0,0,0.35)]',
+                'active:shadow-[0_1px_0_rgba(5,60,32,0.55)]',
+                '[--btn-under:rgba(5,60,32,0.55)]',
               )}
             >
               {primary.label}
-              <ArrowRight className="size-4" aria-hidden />
+              <ArrowRight className="size-[18px]" aria-hidden />
             </Link>
             {secondary ? (
               <Link
                 to={secondary.to}
                 className={cn(
-                  buttonVariants({ variant: 'outline', size: 'lg' }),
-                  'border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white',
+                  buttonVariants({ variant: 'ghost', size: 'lg' }),
+                  'flex-1 basis-[150px] md:flex-none',
+                  'border-2 border-mint-ink/60 bg-[rgba(6,32,18,0.28)] text-mint-ink',
+                  '[--btn-under:rgba(4,24,14,0.5)]',
+                  'hover:bg-[rgba(6,32,18,0.4)] hover:border-mint-ink/80 hover:text-white',
                 )}
               >
                 {secondary.label}

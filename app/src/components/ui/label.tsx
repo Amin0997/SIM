@@ -2,6 +2,7 @@ import * as React from 'react';
 import * as LabelPrimitive from '@radix-ui/react-label';
 import { cn } from '@/lib/utils';
 
+/** Подпись поля старого сайта: 15px, вес 800. */
 export const Label = React.forwardRef<
   React.ComponentRef<typeof LabelPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof LabelPrimitive.Root>
@@ -9,7 +10,7 @@ export const Label = React.forwardRef<
   <LabelPrimitive.Root
     ref={ref}
     className={cn(
-      'text-sm font-semibold leading-none text-ink-soft peer-disabled:cursor-not-allowed peer-disabled:opacity-70',
+      'text-[15px] font-extrabold leading-none tracking-[0.01em] text-ink peer-disabled:cursor-not-allowed peer-disabled:opacity-70',
       className,
     )}
     {...props}

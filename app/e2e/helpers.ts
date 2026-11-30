@@ -10,6 +10,26 @@ export function normalizeSpaces(value: string): string {
   return value.replace(/[\u00a0\u202f]/g, ' ');
 }
 
+/** «Найдено 24 номера» на витрине номеров. */
+export function foundLabel(count: number, word: string): string {
+  return `Найдено ${count} ${word}`;
+}
+
+/**
+ * Читает текущее число найденных номеров из счётчика витрины.
+ *
+ * Каталог живёт на сервере (server/data/db.json), поэтому в БД могут быть
+ * дополнительные номера из тестов других агентов. Тесты не должны зависеть от
+ * точного количества сидов — сравниваем с тем, что реально пришло с API.
+ */
+export async function readFoundCount(page: Page): Promise<number> {
+  const counter = page.getByText(/^Найдено\s+\d+/).first();
+  await expect(counter).toBeVisible();
+  const text = await counter.innerText();
+  const match = /(\d+)/.exec(normalizeSpaces(text));
+  return match ? Number.parseInt(match[1] ?? '0', 10) : 0;
+}
+
 /** Основная навигация витрины (desktop) / нижние табы (mobile). */
 export function siteNav(page: Page): Locator {
   return page.getByRole('navigation', {
@@ -30,12 +50,18 @@ export function tariffCardDetailsButtons(page: Page): Locator {
   return page.getByRole('button', { name: /^Подробнее о тарифе/ });
 }
 
-/** Вход в админку демо-паролем 'admin'. */
+/**
+ * Вход в админку паролем 'admin'.
+ * Пароль проверяет сервер: нужен запущенный бэкенд (cd server && npm run dev),
+ * Vite проксирует /api на http://localhost:4001.
+ */
 export async function loginAsAdmin(page: Page): Promise<void> {
   await page.goto('/admin');
+  await page.evaluate(() => window.localStorage.removeItem('megaton:token'));
+  await page.reload();
   await page.locator('#admin-password').fill('admin');
   await page.getByRole('button', { name: 'Войти' }).click();
-  await expect(page.getByRole('heading', { name: 'Обзор' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Обзор' })).toBeVisible({ timeout: 20_000 });
 }
 
 /** Открыть drawer корзины кнопкой в шапке. */
@@ -51,6 +77,7 @@ export async function addNumberToCart(page: Page, digits: string): Promise<strin
   await page.goto('/numbers');
   await page.locator('#numbers-search').fill(digits);
   const addButton = page.getByRole('button', { name: /^Добавить номер .* в корзину/ }).first();
+  await expect(addButton).toBeVisible({ timeout: 20_000 });
   const label = (await addButton.getAttribute('aria-label')) ?? '';
   await addButton.click();
   await expect(page.getByRole('button', { name: /уже в корзине/ }).first()).toBeVisible();
@@ -83,11 +110,11 @@ export async function fillCheckoutForm(page: Page, data: CheckoutData): Promise<
   }
 }
 
-/** Полный сценарий оформления заказа с витрины. */
+/** Полный сценарий оформления заказа с витрины (заказ создаёт сервер). */
 export async function checkoutFromStorefront(
   page: Page,
   digits = '9999',
-): Promise<{ orderName: string }> {
+): Promise<{ orderName: string; orderId: string }> {
   await addNumberToCart(page, digits);
   await page.goto('/checkout');
   const orderName = 'Иван E2E';
@@ -97,8 +124,12 @@ export async function checkoutFromStorefront(
     city: 'Москва',
   });
   await page.getByRole('button', { name: 'Оформить заказ' }).click();
-  await expect(page.getByRole('heading', { name: 'Спасибо! Номер забронирован' })).toBeVisible();
-  return { orderName };
+  await expect(page.getByRole('heading', { name: 'Спасибо! Номер забронирован' })).toBeVisible({
+    timeout: 20_000,
+  });
+  const orderIdLabel = await page.locator('main').getByText(/Номер заказа:/).first().innerText();
+  const orderId = /MT-[A-Z0-9]+/.exec(orderIdLabel)?.[0] ?? '';
+  return { orderName, orderId };
 }
 
 /** Проверка отсутствия горизонтального скролла. */

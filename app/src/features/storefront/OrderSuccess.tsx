@@ -13,14 +13,10 @@ import {
   Store,
 } from 'lucide-react';
 import type { Order } from '@/types';
-import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Section } from '@/components/site/Section';
 import { Reveal } from '@/components/site/motion';
-import { useAppSelector } from '@/app/hooks';
-import { selectNumbers } from '@/features/numbers/numbersSlice';
-import { selectTariffs } from '@/features/tariffs/tariffsSlice';
 import { DELIVERY_LABELS } from '@/features/storefront/constants';
 import { cn, formatDateTime, formatPrice, pluralizeRu } from '@/lib/utils';
 
@@ -28,26 +24,18 @@ interface OrderSuccessProps {
   order: Order;
 }
 
-/** Экран успешного оформления заказа. */
+/** Экран успешного оформления заказа — «success» старого сайта: мятный круг, номер заказа, шаги. */
 export function OrderSuccess({ order }: OrderSuccessProps) {
   const reduce = useReducedMotion();
-  const numbers = useAppSelector(selectNumbers);
-  const tariffs = useAppSelector(selectTariffs);
   const isEsim = order.customer.delivery === 'eSIM';
 
   const itemCount = order.items.reduce((sum, item) => sum + item.qty, 0);
   const hasTariff = order.items.some((item) => item.kind === 'tariff');
 
-  const composedItems = order.items
-    .map((item) => {
-      if (item.kind === 'number') {
-        const number = numbers.find((entry) => entry.id === item.id);
-        return number ? number.number : null;
-      }
-      const tariff = tariffs.find((entry) => entry.id === item.id);
-      return tariff ? `${tariff.name}${item.qty > 1 ? ` × ${item.qty}` : ''}` : null;
-    })
-    .filter((item): item is string => Boolean(item));
+  // Состав берём из заказа: сервер уже зафиксировал названия и цены на момент оформления.
+  const composedItems = order.items.map((item) =>
+    item.qty > 1 ? `${item.title} × ${item.qty}` : item.title,
+  );
 
   const steps = isEsim
     ? [
@@ -88,33 +76,29 @@ export function OrderSuccess({ order }: OrderSuccessProps) {
   return (
     <Section className="pt-10 sm:pt-14">
       <Reveal className="mx-auto max-w-3xl">
-        <div className="flex flex-col items-center text-center">
+        <div className="grid justify-items-center gap-3.5 text-center">
           <motion.span
-            initial={reduce ? false : { scale: 0.6, opacity: 0 }}
+            initial={reduce ? false : { scale: 0.7, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 22 }}
-            className="relative grid size-20 place-items-center rounded-full bg-brand-100 text-brand-700"
+            transition={{ duration: 0.2, ease: [0.22, 0.8, 0.3, 1] }}
+            className="grid size-[88px] place-items-center rounded-full border-[1.5px] border-accent-tint-border bg-good-tint text-good shadow-[0_18px_36px_-20px_rgba(0,122,61,0.6)]"
           >
-            <span
-              aria-hidden
-              className="absolute inset-0 -z-10 animate-ping rounded-full bg-brand-200/60 motion-reduce:hidden"
-            />
-            <Check className="size-10" strokeWidth={2.5} aria-hidden />
+            <Check className="size-11" strokeWidth={3} aria-hidden />
           </motion.span>
-          <Badge variant="secondary" className="mt-5 px-3 py-1">
+          <p className="inline-flex items-center gap-2 rounded-pill bg-good-tint px-3.5 py-1.5 text-[14.5px] font-extrabold text-good">
             Заказ оформлен
-          </Badge>
-          <h1 className="mt-4 text-balance text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+          </p>
+          <h1 className="text-balance text-[clamp(28px,4vw,40px)] leading-[1.08] tracking-[-0.02em] text-ink">
             Спасибо! Номер забронирован
           </h1>
-          <p className="mt-3 max-w-xl text-pretty text-sm leading-relaxed text-ink-muted sm:text-base">
-            Детали заказа отправили на {order.customer.email}. Если что-то изменится — позвоните
-            нам, поможем.
+          <p className="max-w-[46ch] text-pretty text-[16.5px] leading-relaxed text-ink-soft">
+            Детали заказа отправили на {order.customer.email}. Если что-то изменится — позвоните нам,
+            поможем.
           </p>
-          <p className="mt-4 rounded-pill border border-line bg-surface px-4 py-2 text-sm font-bold text-ink shadow-soft">
-            Номер заказа: <span className="text-brand-700">{order.id}</span>
+          <p className="inline-flex flex-wrap items-center justify-center gap-2 rounded-pill bg-accent-tint px-4.5 py-2.5 text-[17px] font-extrabold tracking-[0.02em] text-accent-deeper">
+            Номер заказа: <span>{order.id}</span>
           </p>
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-ink-muted">
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[14px] font-semibold text-ink-muted">
             <span>{formatDateTime(order.createdAt)}</span>
             <span aria-hidden>·</span>
             <span>
@@ -127,56 +111,62 @@ export function OrderSuccess({ order }: OrderSuccessProps) {
           </div>
         </div>
 
-        <Card className="mt-8 p-5 sm:p-6">
-          <h2 className="text-base font-bold text-ink">Что дальше</h2>
-          <ol className="mt-4 grid gap-3 sm:grid-cols-3">
+        <Card className="mt-8 rounded-xl p-5 sm:p-6">
+          <h2 className="text-[21px] text-ink">Что дальше</h2>
+          <ol className="mt-4 grid gap-2.5 sm:grid-cols-3">
             {steps.map((step, index) => {
               const Icon = step.icon;
               return (
                 <li
                   key={step.title}
-                  className="flex flex-col gap-2 rounded-xl border border-line bg-canvas/50 p-4"
+                  className="flex flex-col gap-2 rounded-md bg-good-tint p-3.5"
                 >
                   <span className="flex items-center justify-between">
-                    <span className="grid size-9 place-items-center rounded-xl bg-brand-50 text-brand-600">
+                    <span className="grid size-8 place-items-center rounded-full bg-good text-white">
                       <Icon className="size-4" aria-hidden />
                     </span>
-                    <span className="text-xs font-bold text-brand-300">{index + 1}</span>
+                    <span className="grid size-7 place-items-center rounded-full bg-white text-[13px] font-extrabold text-good">
+                      {index + 1}
+                    </span>
                   </span>
-                  <p className="text-sm font-bold text-ink">{step.title}</p>
-                  <p className="text-xs leading-relaxed text-ink-muted">{step.text}</p>
+                  <p className="text-[15.5px] font-bold text-[#006633]">{step.title}</p>
+                  <p className="text-[13.5px] font-semibold leading-relaxed text-[#00743A]">
+                    {step.text}
+                  </p>
                 </li>
               );
             })}
           </ol>
 
-          <div className="mt-5 grid gap-3 rounded-xl border border-brand-200 bg-brand-50/70 p-4 sm:grid-cols-2">
+          <div className="mt-4 grid gap-3 rounded-md border-[1.5px] border-line bg-canvas-alt p-4 sm:grid-cols-2">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-700">
+              <p className="text-[11.5px] font-extrabold uppercase tracking-[0.08em] text-accent-deeper">
                 Получатель
               </p>
-              <p className="mt-0.5 text-sm font-bold text-ink">{order.customer.name}</p>
+              <p className="mt-0.5 text-[15px] font-bold text-ink">{order.customer.name}</p>
             </div>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-700">
+              <p className="text-[11.5px] font-extrabold uppercase tracking-[0.08em] text-accent-deeper">
                 Телефон
               </p>
-              <p className="mt-0.5 text-sm font-bold text-ink tabular-nums">{order.customer.phone}</p>
+              <p className="mt-0.5 text-[15px] font-bold text-ink tabular-nums">
+                {order.customer.phone}
+              </p>
             </div>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-700">
+              <p className="text-[11.5px] font-extrabold uppercase tracking-[0.08em] text-accent-deeper">
                 Город
               </p>
-              <p className="mt-0.5 flex items-center gap-1.5 text-sm font-bold text-ink">
-                <MapPin className="size-3.5 text-brand-600" aria-hidden />
+              <p className="mt-0.5 flex items-center gap-1.5 text-[15px] font-bold text-ink">
+                <MapPin className="size-4 text-accent-dark" aria-hidden />
                 {order.customer.city}
               </p>
             </div>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-700">
+              <p className="text-[11.5px] font-extrabold uppercase tracking-[0.08em] text-accent-deeper">
                 Способ получения
               </p>
-              <p className="mt-0.5 text-sm font-bold text-ink">
+              <p className="mt-0.5 text-[15px] font-bold text-ink">
                 {DELIVERY_LABELS[order.customer.delivery]}
               </p>
             </div>
@@ -184,16 +174,16 @@ export function OrderSuccess({ order }: OrderSuccessProps) {
 
           {composedItems.length > 0 ? (
             <div className="mt-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+              <p className="text-[11.5px] font-extrabold uppercase tracking-[0.08em] text-ink-muted">
                 Состав заказа
               </p>
               <ul className="mt-2 flex flex-wrap gap-1.5">
                 {composedItems.map((item) => (
                   <li
                     key={item}
-                    className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface px-3 py-1 text-xs font-semibold text-ink-soft"
+                    className="inline-flex items-center gap-1.5 rounded-pill border-[1.5px] border-line bg-surface px-3 py-1.5 text-[13px] font-bold text-ink-soft"
                   >
-                    <ShoppingBag className="size-3.5 text-brand-600" aria-hidden />
+                    <ShoppingBag className="size-3.5 text-accent-dark" aria-hidden />
                     {item}
                   </li>
                 ))}
@@ -202,31 +192,31 @@ export function OrderSuccess({ order }: OrderSuccessProps) {
           ) : null}
         </Card>
 
-        <div className="mt-6 flex flex-col items-stretch gap-2 sm:flex-row sm:justify-center">
-          <Link to="/" className={cn(buttonVariants({ size: 'lg' }))}>
-            <Home className="size-4" aria-hidden />
+        <div className="mt-6 grid gap-2.5 sm:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
+          <Link to="/" className={cn(buttonVariants({ size: 'lg' }), 'w-full')}>
+            <Home className="size-[18px]" aria-hidden />
             На главную
           </Link>
           <Link
             to="/numbers"
-            className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}
+            className={cn(buttonVariants({ variant: 'ghost', size: 'lg' }), 'w-full')}
           >
             Продолжить покупки
-            <ArrowRight className="size-4" aria-hidden />
+            <ArrowRight className="size-[18px]" aria-hidden />
           </Link>
           {!hasTariff ? (
             <Link
               to="/tariffs"
-              className={cn(buttonVariants({ variant: 'ghost', size: 'lg' }))}
+              className={cn(buttonVariants({ variant: 'ghost', size: 'lg' }), 'w-full')}
             >
               Подобрать тариф
             </Link>
           ) : null}
         </div>
 
-        <p className="mt-6 text-center text-xs leading-relaxed text-ink-muted">
-          Демонстрационный заказ: оплата не подключена, данные хранятся только в вашем браузере.
-          Условия подключения подтвердит оператор связи МегаФон.
+        <p className="mt-6 text-center text-[13.5px] leading-relaxed text-ink-muted">
+          Заказ сохранён на сервере под номером {order.id}: оплата не подключена, менеджер свяжется
+          для подтверждения. Условия подключения подтвердит оператор связи МегаФон.
         </p>
       </Reveal>
     </Section>

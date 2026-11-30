@@ -1,4 +1,4 @@
-import { Check, Minus, Nfc, Store } from 'lucide-react';
+import { Check, Minus } from 'lucide-react';
 import type { Tariff } from '@/types';
 import { formatPrice } from '@/lib/utils';
 import {
@@ -10,34 +10,35 @@ import {
   tariffMinutes,
 } from '@/features/storefront/tariff-utils';
 
-/** Адаптивная таблица сравнения тарифов (на мобильном — горизонтальный скролл). */
+/**
+ * Таблица сравнения старого сайта (`table-card` + `compare-table`):
+ * белая карточка с 1.5px рамкой, крупный радиус, шапка на canvas-alt,
+ * фиолетовые «быстро»-метки, зелёный «да» / серый «нет».
+ */
 export function TariffCompare({ tariffs }: { tariffs: Tariff[] }) {
   return (
-    <div className="overflow-hidden rounded-card border border-line bg-surface shadow-soft">
-      <div className="overflow-x-auto [contain:paint]">
-        <table className="w-full min-w-[780px] border-collapse text-sm">
+    <div className="overflow-hidden rounded-xl border-[1.5px] border-line bg-surface shadow-soft">
+      <div className="overflow-x-auto overscroll-x-contain [contain:paint]">
+        <table className="w-full min-w-[780px] border-collapse text-base">
           <caption className="sr-only">Сравнение тарифов МегаФона по пакетам и цене</caption>
           <thead>
-            <tr className="border-b border-line bg-canvas/70 text-left text-[11px] uppercase tracking-[0.08em] text-ink-muted">
-              <th scope="col" className="sticky left-0 z-10 bg-canvas px-4 py-3 font-bold">
+            <tr className="border-b-[1.5px] border-line-strong bg-canvas-alt text-left text-[13.5px] uppercase tracking-[0.05em] text-ink-muted">
+              <th scope="col" className="sticky left-0 z-10 bg-canvas-alt px-[18px] py-3.5 font-extrabold">
                 Тариф
               </th>
-              <th scope="col" className="px-4 py-3 font-bold">
+              <th scope="col" className="px-[18px] py-3.5 font-extrabold">
                 Цена / мес
               </th>
-              <th scope="col" className="px-4 py-3 font-bold">
+              <th scope="col" className="px-[18px] py-3.5 font-extrabold">
                 Интернет
               </th>
-              <th scope="col" className="px-4 py-3 font-bold">
+              <th scope="col" className="px-[18px] py-3.5 font-extrabold">
                 Минуты
               </th>
-              <th scope="col" className="px-4 py-3 font-bold">
+              <th scope="col" className="px-[18px] py-3.5 font-extrabold">
                 Соцсети
               </th>
-              <th scope="col" className="px-4 py-3 font-bold">
-                Формат
-              </th>
-              <th scope="col" className="px-4 py-3 font-bold">
+              <th scope="col" className="px-[18px] py-3.5 font-extrabold">
                 Доп. пакеты
               </th>
             </tr>
@@ -48,65 +49,61 @@ export function TariffCompare({ tariffs }: { tariffs: Tariff[] }) {
               return (
                 <tr
                   key={tariff.id}
-                  className="border-b border-line/70 bg-surface transition-colors last:border-0 hover:bg-brand-50/50"
+                  className="border-b border-line bg-surface transition-colors duration-150 last:border-0 hover:bg-[#F1FAF4]"
                 >
                   <th
                     scope="row"
-                    className="sticky left-0 z-10 bg-inherit px-4 py-3 text-left font-bold text-ink"
+                    className="sticky left-0 z-10 bg-inherit px-[18px] py-3.5 text-left font-bold text-ink"
                   >
-                    <span className="flex items-center gap-2">
-                      {tariff.name}
-                      {tariff.popular ? (
-                        <span className="rounded-pill bg-brand-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-700">
-                          Хит
-                        </span>
-                      ) : null}
+                    <span className="flex flex-col gap-0.5">
+                      <span className="flex items-center gap-2">
+                        {tariff.name}
+                        {tariff.popular ? (
+                          <span className="rounded-pill bg-accent-tint px-2 py-[2px] text-[10.5px] font-extrabold uppercase tracking-[0.05em] text-accent-deeper">
+                            Хит
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="text-[13.5px] font-semibold text-ink-muted">
+                        eSIM или SIM в салоне
+                      </span>
                     </span>
                   </th>
-                  <td className="whitespace-nowrap px-4 py-3 font-extrabold text-ink tabular-nums">
+                  <td className="whitespace-nowrap px-[18px] py-3.5 text-[17px] font-extrabold text-ink tabular-nums">
                     {formatPrice(tariff.price)}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-ink-soft">
+                  <td className="whitespace-nowrap px-[18px] py-3.5 font-semibold text-ink-soft">
                     {formatGb(tariffInternet(tariff))}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-ink-soft">
+                  <td className="whitespace-nowrap px-[18px] py-3.5 font-semibold text-ink-soft">
                     {formatMinutes(tariffMinutes(tariff))}
                   </td>
-                  <td className="px-4 py-3 text-ink-soft">
+                  <td className="px-[18px] py-3.5">
                     {tariffHasSocial(tariff) ? (
-                      <span className="inline-flex items-center gap-1 text-brand-700">
-                        <Check className="size-4" aria-hidden />
-                        <span className="sr-only">Безлимит</span>
+                      <span className="inline-flex items-center gap-1.5 font-bold text-good">
+                        <Check className="size-4" strokeWidth={3} aria-hidden />
+                        Да
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-ink-muted">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-ink-muted">
                         <Minus className="size-4" aria-hidden />
-                        <span className="sr-only">Нет</span>
+                        Нет
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-ink-soft">
-                    <span className="inline-flex items-center gap-2 text-xs font-semibold">
-                      {tariff.formats.includes('eSIM') ? (
-                        <span className="inline-flex items-center gap-1">
-                          <Nfc className="size-3.5 text-brand-600" aria-hidden />
-                          eSIM
-                        </span>
-                      ) : null}
-                      {tariff.formats.includes('салон') ? (
-                        <span className="inline-flex items-center gap-1">
-                          <Store className="size-3.5 text-brand-600" aria-hidden />
-                          Салон
-                        </span>
-                      ) : null}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-xs text-ink-muted">
+                  <td className="px-[18px] py-3.5 text-[13.5px] font-semibold text-ink-muted">
                     {extras.length > 0
                       ? extras.map((pack) => (
                           <span key={pack.id} className="block">
                             {pack.title}
-                            {pack.priceAddon ? ` · +${formatPrice(pack.priceAddon)}` : ''}
+                            {pack.priceAddon ? (
+                              <span className="font-bold text-secondary">
+                                {' '}
+                                · +{formatPrice(pack.priceAddon)}
+                              </span>
+                            ) : (
+                              ''
+                            )}
                           </span>
                         ))
                       : '—'}
@@ -117,7 +114,7 @@ export function TariffCompare({ tariffs }: { tariffs: Tariff[] }) {
           </tbody>
         </table>
       </div>
-      <p className="border-t border-line bg-canvas/50 px-4 py-2.5 text-xs text-ink-muted">
+      <p className="border-t border-line bg-canvas-alt px-4 py-2.5 text-[13.5px] font-semibold text-ink-muted">
         Прокручивайте таблицу по горизонтали, чтобы увидеть все условия.
       </p>
     </div>

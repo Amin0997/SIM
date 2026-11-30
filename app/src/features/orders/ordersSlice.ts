@@ -1,63 +1,35 @@
-import { createSlice, type PayloadAction, nanoid } from '@reduxjs/toolkit';
-import type { CartItem, CustomerInfo, Order } from '@/types';
+import { apiSlice } from '@/api/apiSlice';
 import type { RootState } from '@/app/store';
+import type { Order, OrderItem } from '@/types';
 
-export interface OrdersState {
-  items: Order[];
-}
+/**
+ * Заказы: читаются и удаляются только через API (`/api/orders`), кэш держит
+ * RTK Query. Клиентских заказов в сторе больше нет — сервер считает цены и
+ * суммы и сохраняет их в JSON-базу, поэтому заказ виден в админке с любого
+ * устройства и после перезагрузки.
+ */
 
-const initialState: OrdersState = {
-  items: [],
-};
+const EMPTY: Order[] = [];
 
-export interface CheckoutPayload {
-  customer: CustomerInfo;
-  items: CartItem[];
-  total: number;
-}
-
-export const ordersSlice = createSlice({
-  name: 'orders',
-  initialState,
-  reducers: {
-    checkout: {
-      reducer(state: OrdersState, action: PayloadAction<Order>) {
-        state.items.unshift(action.payload);
-      },
-      prepare({ customer, items, total }: CheckoutPayload) {
-        const order: Order = {
-          id: `order-${nanoid(8)}`,
-          createdAt: new Date().toISOString(),
-          items,
-          total,
-          customer,
-        };
-        return { payload: order };
-      },
-    },
-    removeOrder(state, action: PayloadAction<string>) {
-      state.items = state.items.filter((order) => order.id !== action.payload);
-    },
-    clearOrders(state) {
-      state.items = [];
-    },
-    setOrders(state, action: PayloadAction<Order[]>) {
-      state.items = action.payload;
-    },
-  },
-});
-
-export const { checkout, removeOrder, clearOrders, setOrders } = ordersSlice.actions;
-
-export const ordersReducer = ordersSlice.reducer;
-
-export type CheckoutActionCreator = typeof checkout;
-
-/* ------------------------------- selectors ------------------------------- */
-
-export const selectOrders = (state: RootState): Order[] => state.orders.items;
+export const selectOrders = (state: RootState): Order[] =>
+  apiSlice.endpoints.getOrders.select(undefined)(state).data ?? EMPTY;
 
 export const selectOrderById = (state: RootState, id: string): Order | undefined =>
-  state.orders.items.find((order) => order.id === id);
+  selectOrders(state).find((order) => order.id === id);
 
-export const selectOrdersCount = (state: RootState): number => state.orders.items.length;
+export const selectOrdersCount = (state: RootState): number => selectOrders(state).length;
+
+export const selectOrdersTotal = (state: RootState): number =>
+  selectOrders(state).reduce((sum, order) => sum + order.total, 0);
+
+/** Число позиций в заказе (с учётом количества). */
+export function orderItemsCount(order: Order): number {
+  return order.items.reduce((sum, item) => sum + item.qty, 0);
+}
+
+/** Короткий номер заказа для бейджей: заказ приходит с сервера как 'MT-1234'. */
+export function shortOrderId(id: string): string {
+  return id;
+}
+
+export type { OrderItem };

@@ -1,37 +1,122 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ExternalLink, LogOut, ShieldCheck } from 'lucide-react';
 import { Brand } from '@/components/brand/Brand';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from '@/components/ui';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
-import { logout, selectIsAuthenticated } from '@/features/session/sessionSlice';
+import { apiSlice, useGetMeQuery, useLogoutMutation } from '@/api/apiSlice';
+import { readToken, writeToken } from '@/api/client';
+import {
+  selectSessionNotice,
+  selectSessionStatus,
+  sessionCleared,
+  sessionEstablished,
+  setNotice,
+} from '@/features/session/sessionSlice';
 import { ADMIN_NAV } from '@/features/admin/constants';
 import { AdminRouteSkeleton } from '@/features/admin/components';
 import { cn } from '@/lib/utils';
 import { AdminLoginPage } from '@/pages/admin/AdminLoginPage';
 
 /**
- * Корень админки: неавторизованным показывает экран входа,
- * авторизованным — лэйаут (сайдбар на desktop, нижние табы на mobile) и вложенный раздел.
+ * Корень админки.
+ *
+ *  - нет токена → экран входа;
+ *  - токен есть, но не проверен (`restoring`) → проверяем GET /api/auth/me,
+ *    чтобы пережить перезагрузку страницы;
+ *  - сессия валидна → лэйаут (сайдбар на desktop, нижние табы на mobile).
  */
 export default function AdminPage() {
-  const isAuthenticated = useAppSelector(selectIsAuthenticated);
-  return isAuthenticated ? <AdminLayout /> : <AdminLoginPage />;
+  const dispatch = useAppDispatch();
+  const status = useAppSelector(selectSessionStatus);
+  const notice = useAppSelector(selectSessionNotice);
+
+  const me = useGetMeQuery(undefined, {
+    skip: status !== 'restoring',
+    refetchOnMountOrArgChange: true,
+  });
+
+  /**
+   * Проверка сохранённого токена один раз на переход в `restoring`:
+   *  - 200 → сессия жива, остаёмся в админке;
+   *  - 401 → токен истёк/отозван, чистим и показываем вход.
+   * Ошибку «сервер недоступен» не считаем истечением сессии — токен остаётся,
+   * а пользователь увидит error state внутри разделов.
+   */
+  useEffect(() => {
+    if (status !== 'restoring') return;
+    if (!me.isSuccess && !me.isError) return;
+    const token = readToken();
+    if (me.isSuccess && token) {
+      dispatch(sessionEstablished({ token, expiresAt: me.data?.expiresAt ?? null }));
+      return;
+    }
+    const error = me.error;
+    const isUnauthorized = typeof error === 'object' && error !== null && 'status' in error && error.status === 401;
+    if (isUnauthorized) {
+      dispatch(sessionCleared('Сессия истекла — войдите в админ-панель заново'));
+      return;
+    }
+    // Сервер не ответил: токен не отзываем, но и в админку без проверки не пускаем.
+    dispatch(sessionCleared('Не удалось проверить сессию: сервер недоступен. Войдите заново.'));
+  }, [status, me.isSuccess, me.isError, me.error, me.data, dispatch]);
+
+  if (status === 'restoring') {
+    return <AdminSessionSkeleton />;
+  }
+
+  if (status !== 'authenticated') {
+    return (
+      <AdminLoginPage
+        key={notice ?? 'login'}
+        notice={notice}
+        onNoticeShown={() => dispatch(setNotice(null))}
+      />
+    );
+  }
+
+  return <AdminLayout />;
+}
+
+/** Экран «проверяем сохранённую сессию» после перезагрузки. */
+function AdminSessionSkeleton() {
+  return (
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-canvas px-6">
+      <Brand />
+      <div className="w-full max-w-sm space-y-3 rounded-card border border-line bg-surface p-6">
+        <Skeleton className="h-5 w-40 rounded-md" />
+        <Skeleton className="h-11 w-full" />
+        <Skeleton className="h-11 w-full" />
+      </div>
+      <p className="text-sm text-ink-muted" role="status">
+        Проверяем сессию…
+      </p>
+    </div>
+  );
 }
 
 function AdminLayout() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const [logoutRequest] = useLogoutMutation();
 
   const currentSection =
     [...ADMIN_NAV].reverse().find((item) => pathname === item.to || pathname.startsWith(`${item.to}/`)) ??
     ADMIN_NAV[0];
 
-  function handleLogout() {
-    dispatch(logout());
+  async function handleLogout() {
+    try {
+      await logoutRequest().unwrap();
+    } catch {
+      // Токен мог уже истечь — выходим в любом случае.
+    }
+    dispatch(sessionCleared());
+    writeToken(null);
+    dispatch(apiSlice.util.resetApiState());
     navigate('/admin', { replace: true });
     toast.success('Вы вышли из админ-панели');
   }
@@ -94,7 +179,7 @@ function AdminLayout() {
             </span>
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-ink">Администратор</p>
-              <p className="truncate text-xs text-ink-muted">Демо-режим</p>
+              <p className="truncate text-xs text-ink-muted">MegaTon API</p>
             </div>
           </div>
           <Link
@@ -107,7 +192,7 @@ function AdminLayout() {
           <Button
             variant="ghost"
             className="w-full justify-start text-ink-soft hover:bg-red-50 hover:text-red-700"
-            onClick={handleLogout}
+            onClick={() => void handleLogout()}
           >
             <LogOut className="size-4" aria-hidden />
             Выйти
@@ -132,7 +217,12 @@ function AdminLayout() {
             >
               <ExternalLink className="size-5" aria-hidden />
             </Link>
-            <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="Выйти из админки">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => void handleLogout()}
+              aria-label="Выйти из админки"
+            >
               <LogOut className="size-5" aria-hidden />
             </Button>
           </div>
@@ -140,7 +230,7 @@ function AdminLayout() {
 
         <main
           id="admin-main"
-          className="mx-auto w-full max-w-7xl flex-1 px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8"
+          className="mx-auto w-full max-w-7xl flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8"
         >
           <Suspense fallback={<AdminRouteSkeleton />}>
             <Outlet />

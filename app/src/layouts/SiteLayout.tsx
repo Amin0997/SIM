@@ -8,7 +8,8 @@ import { SiteHeader } from '@/layouts/SiteHeader';
 import { MobileTabs } from '@/layouts/MobileTabs';
 
 /**
- * Каркас витрины: шапка, контент с анимацией перехода, футер, мобильные табы и корзина.
+ * Каркас витрины: шапка, контент с короткой анимацией перехода (200 мс),
+ * футер, мобильные табы и корзина.
  * Высота нижних табов учитывается в padding-bottom основной области.
  */
 export function SiteLayout() {
@@ -21,9 +22,9 @@ export function SiteLayout() {
         <Suspense fallback={<PageLoader />}>
           <motion.div
             key={location.pathname}
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+            transition={{ duration: 0.2, ease: [0.22, 0.8, 0.3, 1] }}
           >
             <Outlet />
           </motion.div>

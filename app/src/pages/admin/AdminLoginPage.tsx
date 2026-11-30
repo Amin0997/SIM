@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowLeft, Eye, EyeOff, KeyRound, Lock, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, KeyRound, Lock, ShieldCheck, WifiOff } from 'lucide-react';
 import { Brand } from '@/components/brand/Brand';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -9,35 +9,60 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui';
-import { useAppDispatch, useAppSelector } from '@/app/hooks';
-import { login, selectAdminPassword } from '@/features/session/sessionSlice';
+import { useLoginMutation } from '@/api/apiSlice';
+import { queryErrorMessage } from '@/api/errors';
+import { useAppDispatch } from '@/app/hooks';
+import { sessionEstablished } from '@/features/session/sessionSlice';
 
 /**
  * Экран входа в админку.
- * Пароль сравнивается с сохранённым в sessionSlice (демо, по умолчанию 'admin').
+ *
+ * Пароль проверяет сервер (POST /api/auth/login): в ответ приходит подписанный
+ * токен, он сохраняется в localStorage (`megaton:token`) и уходит в каждом
+ * запросе админки как `Authorization: Bearer`. Неверный пароль — 401 с текстом
+ * «Неверный пароль»; выключенный сервер — понятная подсказка запустить бэкенд.
  */
-export function AdminLoginPage() {
+interface AdminLoginPageProps {
+  /** Причина, по которой пользователь оказался здесь (сессия истекла). */
+  notice?: string | null;
+  /** Уведомить стор, что баннер показан (чтобы не висел после F5). */
+  onNoticeShown?: () => void;
+}
+
+export function AdminLoginPage({ notice = null, onNoticeShown }: AdminLoginPageProps) {
   const dispatch = useAppDispatch();
-  const adminPassword = useAppSelector(selectAdminPassword);
   const reduceMotion = useReducedMotion();
+  const [login, loginState] = useLoginMutation();
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  const isSubmitting = loginState.isLoading;
+  const isNetworkFailure =
+    typeof loginState.error === 'object' &&
+    loginState.error !== null &&
+    'status' in loginState.error &&
+    (loginState.error.status === 'CUSTOM_ERROR' || loginState.error.status === 'FETCH_ERROR');
+
+  function dismissNotice() {
+    if (notice) onNoticeShown?.();
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (password !== adminPassword) {
-      setError('Неверный пароль. Попробуйте ещё раз.');
+    if (password.trim() === '') {
+      setError('Введите пароль');
       return;
     }
     setError('');
-    dispatch(login(password));
-    toast.success('Добро пожаловать в админ-панель');
-  }
-
-  function fillDemoPassword() {
-    setPassword('admin');
-    setError('');
+    dismissNotice();
+    try {
+      const result = await login({ password }).unwrap();
+      dispatch(sessionEstablished({ token: result.token, expiresAt: result.expiresAt }));
+      toast.success('Добро пожаловать в админ-панель');
+    } catch (loginError) {
+      setError(queryErrorMessage(loginError as never, 'Не удалось войти. Попробуйте ещё раз.'));
+    }
   }
 
   return (
@@ -69,12 +94,20 @@ export function AdminLoginPage() {
             </Badge>
             <h1 className="text-2xl font-extrabold tracking-tight text-ink">Вход в админ-панель</h1>
             <p className="text-sm leading-relaxed text-ink-muted">
-              Управление номерами, тарифами и заказами. Это демо-проект: данные хранятся в браузере.
+              Управление номерами, тарифами и заказами. Нужен запущенный бэкенд MegaTon API.
             </p>
           </div>
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
-            {/* Скрытое поле для менеджеров паролей: демо-логин без имени пользователя. */}
+            {notice ? (
+              <p
+                role="status"
+                className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold leading-relaxed text-amber-900"
+              >
+                {notice}
+              </p>
+            ) : null}
+            {/* Скрытое поле для менеджеров паролей: логин без имени пользователя. */}
             <input
               type="text"
               name="username"
@@ -106,6 +139,7 @@ export function AdminLoginPage() {
                   onChange={(event) => {
                     setPassword(event.target.value);
                     if (error) setError('');
+                    dismissNotice();
                   }}
                 />
                 <button
@@ -126,11 +160,17 @@ export function AdminLoginPage() {
                   {error}
                 </p>
               ) : null}
+              {isNetworkFailure ? (
+                <p className="flex items-start gap-1.5 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
+                  <WifiOff className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                  Запустите API: <code className="font-mono">cd server &amp;&amp; npm run dev</code>
+                </p>
+              ) : null}
             </div>
 
-            <Button type="submit" size="lg" className="w-full">
+            <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
               <KeyRound className="size-5" aria-hidden />
-              Войти
+              {isSubmitting ? 'Проверяем…' : 'Войти'}
             </Button>
 
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-canvas/70 px-3 py-2.5">
@@ -140,7 +180,15 @@ export function AdminLoginPage() {
                   admin
                 </code>
               </p>
-              <Button type="button" variant="ghost" size="sm" onClick={fillDemoPassword}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setPassword('admin');
+                  setError('');
+                }}
+              >
                 Подставить
               </Button>
             </div>

@@ -6,7 +6,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react';
-import type { NumberCategory, SimFormat } from '@/types';
+import type { NumberCategory } from '@/types';
 
 export interface AdminNavItem {
   /** Абсолютный путь раздела. */
@@ -28,7 +28,24 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
 
 export const CATEGORY_OPTIONS: readonly NumberCategory[] = ['красивые', 'зеркальные', 'простые'];
 
-export const FORMAT_OPTIONS: readonly SimFormat[] = ['eSIM', 'салон'];
+/**
+ * Сортировки списков в админке. Формат получения больше не фильтр: любой
+ * номер/тариф доступен и как eSIM, и в салоне.
+ */
+export type AdminSort = 'newest' | 'price-asc' | 'price-desc' | 'discount';
+
+export const NUMBER_SORT_OPTIONS: readonly { value: AdminSort; label: string }[] = [
+  { value: 'newest', label: 'Сначала новые' },
+  { value: 'price-asc', label: 'По цене ↑' },
+  { value: 'price-desc', label: 'По цене ↓' },
+  { value: 'discount', label: 'По размеру скидки' },
+] as const;
+
+export const TARIFF_SORT_OPTIONS: readonly { value: AdminSort; label: string }[] = [
+  { value: 'newest', label: 'Сначала новые' },
+  { value: 'price-asc', label: 'По цене ↑' },
+  { value: 'price-desc', label: 'По цене ↓' },
+] as const;
 
 /** Сколько последних заказов показываем на «Обзоре». */
 export const DASHBOARD_RECENT_ORDERS = 5;

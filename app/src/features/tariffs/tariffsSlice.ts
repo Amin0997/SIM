@@ -1,68 +1,33 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import { SEED_TARIFFS } from '@/data/seed-tariffs';
-import type { Tariff } from '@/types';
+import { apiSlice } from '@/api/apiSlice';
 import type { RootState } from '@/app/store';
+import type { Tariff } from '@/types';
 
-export interface TariffsState {
-  items: Tariff[];
-}
+/**
+ * Селекторы каталога тарифов поверх кэша RTK Query (сервер — источник истины).
+ * Витрина подписывает кэш через `useActiveTariffs()`; селекторы читают данные
+ * того же запроса (или общего списка админки как запасной вариант).
+ */
 
-const initialState: TariffsState = {
-  items: SEED_TARIFFS,
+const EMPTY: Tariff[] = [];
+
+/** Все тарифы (админка). */
+export const selectTariffs = (state: RootState): Tariff[] =>
+  apiSlice.endpoints.getTariffs.select(undefined)(state).data ?? EMPTY;
+
+/** Активные тарифы витрины: приоритет у запроса `{ active: true }`. */
+export const selectActiveTariffs = (state: RootState): Tariff[] => {
+  const active = apiSlice.endpoints.getTariffs.select({ active: true })(state).data;
+  if (active && active.length > 0) return active;
+  const all = apiSlice.endpoints.getTariffs.select(undefined)(state).data;
+  if (all) return all.filter((item) => item.active);
+  return EMPTY;
 };
 
-export const tariffsSlice = createSlice({
-  name: 'tariffs',
-  initialState,
-  reducers: {
-    addTariff(state, action: PayloadAction<Tariff>) {
-      state.items.unshift(action.payload);
-    },
-    updateTariff(
-      state,
-      action: PayloadAction<{ id: string; changes: Partial<Omit<Tariff, 'id'>> }>,
-    ) {
-      const { id, changes } = action.payload;
-      const index = state.items.findIndex((item) => item.id === id);
-      if (index === -1) return;
-      const current = state.items[index];
-      if (!current) return;
-      state.items[index] = { ...current, ...changes, id: current.id };
-    },
-    removeTariff(state, action: PayloadAction<string>) {
-      state.items = state.items.filter((item) => item.id !== action.payload);
-    },
-    toggleTariffActive(state, action: PayloadAction<string>) {
-      const item = state.items.find((tariff) => tariff.id === action.payload);
-      if (item) item.active = !item.active;
-    },
-    setTariffs(state, action: PayloadAction<Tariff[]>) {
-      state.items = action.payload;
-    },
-  },
-});
-
-export const {
-  addTariff,
-  updateTariff,
-  removeTariff,
-  toggleTariffActive,
-  setTariffs,
-} = tariffsSlice.actions;
-
-export const tariffsReducer = tariffsSlice.reducer;
-
-/* ------------------------------- selectors ------------------------------- */
-
-export const selectTariffs = (state: RootState): Tariff[] => state.tariffs.items;
-
-export const selectActiveTariffs = (state: RootState): Tariff[] =>
-  state.tariffs.items.filter((item) => item.active);
-
 export const selectTariffById = (state: RootState, id: string): Tariff | undefined =>
-  state.tariffs.items.find((item) => item.id === id);
+  selectTariffs(state).find((item) => item.id === id);
 
+/** Тарифы с бейджем «хит» (подборка для главной, не сортировка). */
 export const selectPopularTariffs = (state: RootState): Tariff[] =>
   selectActiveTariffs(state).filter((item) => item.popular);
 
-export const selectTariffsCount = (state: RootState): number => state.tariffs.items.length;
+export const selectTariffsCount = (state: RootState): number => selectTariffs(state).length;

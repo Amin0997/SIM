@@ -1,8 +1,12 @@
 import * as React from 'react';
 import * as AccordionPrimitive from '@radix-ui/react-accordion';
-import { ChevronDown } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+/**
+ * Аккордеон-FAQ старого сайта: каждая карточка — белая плашка 1.5px,
+ * справа зелёная круглая иконка «+», которая поворачивается в «×» при открытии.
+ */
 export const Accordion = AccordionPrimitive.Root;
 
 export const AccordionItem = React.forwardRef<
@@ -11,7 +15,11 @@ export const AccordionItem = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AccordionPrimitive.Item
     ref={ref}
-    className={cn('border-b border-line last:border-b-0', className)}
+    className={cn(
+      'overflow-hidden rounded-lg border-[1.5px] border-line bg-surface shadow-soft transition-colors duration-200',
+      'data-[state=open]:border-line-strong data-[state=open]:bg-surface',
+      className,
+    )}
     {...props}
   />
 ));
@@ -25,14 +33,25 @@ export const AccordionTrigger = React.forwardRef<
     <AccordionPrimitive.Trigger
       ref={ref}
       className={cn(
-        'group flex flex-1 items-center justify-between gap-4 py-4 text-left text-sm font-semibold text-ink transition-colors',
-        'hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2',
+        'group flex min-h-16 flex-1 items-center justify-between gap-4 px-4 py-4 text-left text-[17px] font-bold leading-snug text-ink transition-colors duration-160',
+        'hover:text-accent-dark focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-secondary sm:px-5',
         className,
       )}
       {...props}
     >
-      {children}
-      <ChevronDown className="size-4 shrink-0 text-ink-muted transition-transform duration-200 group-data-[state=open]:rotate-180" />
+      <span className="min-w-0 flex-1">{children}</span>
+      <span
+        aria-hidden
+        className={cn(
+          'grid size-9 shrink-0 place-items-center rounded-pill bg-accent-tint text-accent-deeper transition-[background-color,transform] duration-200',
+          'group-data-[state=open]:bg-accent group-data-[state=open]:text-mint-ink',
+        )}
+      >
+        <Plus
+          className="size-[18px] transition-transform duration-200 group-data-[state=open]:rotate-45"
+          strokeWidth={2.6}
+        />
+      </span>
     </AccordionPrimitive.Trigger>
   </AccordionPrimitive.Header>
 ));
@@ -44,10 +63,12 @@ export const AccordionContent = React.forwardRef<
 >(({ className, children, ...props }, ref) => (
   <AccordionPrimitive.Content
     ref={ref}
-    className="overflow-hidden text-sm data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down"
+    className="overflow-hidden text-[16px] data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down"
     {...props}
   >
-    <div className={cn('pb-4 leading-relaxed text-ink-muted', className)}>{children}</div>
+    <div className={cn('px-4 pb-5 pr-14 leading-relaxed text-ink-soft sm:px-5', className)}>
+      {children}
+    </div>
   </AccordionPrimitive.Content>
 ));
 AccordionContent.displayName = AccordionPrimitive.Content.displayName;

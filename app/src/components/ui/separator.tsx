@@ -9,6 +9,7 @@ interface SeparatorProps extends React.ComponentProps<'div'> {
 /**
  * Разделитель. Пакет @radix-ui/react-separator в проекте не установлен,
  * поэтому реализован на div с корректными ARIA-ролями.
+ * `dashed` — пунктирная линия, как в старой теме (между ценой и кнопками).
  */
 export const Separator = ({
   className,

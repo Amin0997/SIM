@@ -1,4 +1,4 @@
-import type { DeliveryMethod, SimFormat } from '@/types';
+﻿import type { DeliveryMethod } from '@/types';
 import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY } from '@/lib/constants';
 
 /** Быстрые подсказки для подбора номера на главной. */
@@ -220,12 +220,6 @@ export const LEGAL_DOCS: readonly LegalDoc[] = [
   },
 ] as const;
 
-/** Форматы получения для фильтров. */
-export const FORMAT_FILTER_LABELS: Record<SimFormat | 'all', string> = {
-  all: 'Все',
-  eSIM: 'eSIM',
-  салон: 'В салоне',
-};
 
 /** Дополнительные преимущества для страниц. */
 export const TRUST_POINTS: readonly { icon: 'clock' | 'store' | 'return' | 'shield'; text: string }[] =

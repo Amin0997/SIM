@@ -1,0 +1,138 @@
+/**
+ * Доменные типы MegaTon (серверная копия app/src/types/index.ts).
+ *
+ * Отличия от прежней модели (требование заказчика):
+ *  - поле `format` у PhoneNumber и `formats` у Tariff УДАЛЕНО: любой номер/тариф
+ *    доступен и как eSIM, и в салоне;
+ *  - у PhoneNumber нет поля `popularity` — сортировки/фильтра по популярности нет;
+ *  - у Tariff остаётся `popular: boolean` — это бейдж «хит», а не сортировка.
+ *
+ * Единственный оператор — МегаФон, поэтому поля `operator` нет.
+ */
+
+export type NumberCategory = 'красивые' | 'зеркальные' | 'простые';
+
+export const NUMBER_CATEGORIES: readonly NumberCategory[] = ['красивые', 'зеркальные', 'простые'];
+
+export interface PhoneNumber {
+  /** Стабильный строковый id, например 'megafon-9999999'. */
+  id: string;
+  /** Человекочитаемый номер: '+7 925 999-99-99'. */
+  number: string;
+  /** 10 цифр без кода страны: '9259999999'. */
+  digits: string;
+  /** Последние 4 цифры номера. */
+  suffix: string;
+  /** Базовая цена до скидки, ₽. */
+  basePrice: number;
+  /** Скидка в процентах, 0..90. */
+  discountPercent: number;
+  /** Ручная цена: если задана, перекрывает basePrice и скидку. */
+  manualPrice: number | null;
+  category: NumberCategory;
+  tags: string[];
+  description?: string;
+  active: boolean;
+  /** ISO-строка. */
+  createdAt: string;
+}
+
+export type Unlimited = 'Безлимит';
+
+export interface TariffPackage {
+  id: string;
+  title: string;
+  internetGb: number | Unlimited;
+  minutes: number | Unlimited;
+  socialUnlimited: boolean;
+  /** Доплата за пакет, ₽. */
+  priceAddon?: number;
+}
+
+export interface Tariff {
+  id: string;
+  name: string;
+  /** Абонентская плата, ₽/мес. */
+  price: number;
+  /** Старая цена для отображения скидки, null если скидки нет. */
+  oldPrice: number | null;
+  description: string;
+  packages: TariffPackage[];
+  /** Бейдж «хит». Не используется для сортировки. */
+  popular: boolean;
+  active: boolean;
+  /** ISO-строка. */
+  createdAt: string;
+}
+
+/** Способ получения заказа. Валиден для ЛЮБОГО товара: eSIM или салон. */
+export type DeliveryMethod = 'eSIM' | 'салон';
+
+export const DELIVERY_METHODS: readonly DeliveryMethod[] = ['eSIM', 'салон'];
+
+export interface CustomerInfo {
+  name: string;
+  phone: string;
+  email: string;
+  delivery: DeliveryMethod;
+  city: string;
+}
+
+export type CartItemKind = 'number' | 'tariff';
+
+/** Позиция корзины в запросе на создание заказа. */
+export interface CartItemInput {
+  kind: CartItemKind;
+  /** id PhoneNumber или Tariff. */
+  id: string;
+  qty: number;
+}
+
+/**
+ * Позиция заказа: снимок на момент оформления (название и цена зафиксированы
+ * сервером по актуальным данным на момент покупки).
+ */
+export interface OrderItem extends CartItemInput {
+  /** Заголовок позиции: '+7 925 777-77-77' или 'МегаФон Оптимум'. */
+  title: string;
+  /** Цена за единицу на момент оформления, ₽. */
+  unitPrice: number;
+  /** unitPrice * qty, ₽. */
+  lineTotal: number;
+}
+
+export interface Order {
+  id: string;
+  createdAt: string;
+  /** Снимок позиций на момент оформления. */
+  items: OrderItem[];
+  /** Итоговая сумма, ₽. */
+  total: number;
+  customer: CustomerInfo;
+}
+
+export interface AdminAccount {
+  /** scrypt-хэш пароля в формате 'scrypt$<saltHex>$<hashHex>'. */
+  passwordHash: string;
+  updatedAt: string;
+}
+
+export interface Stats {
+  orders: number;
+  requests: number;
+}
+
+/** Полный документ JSON-базы. */
+export interface Database {
+  /** Версия схемы файла — для миграций/авто-пересева. */
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  numbers: PhoneNumber[];
+  tariffs: Tariff[];
+  orders: Order[];
+  settings: {
+    admin: AdminAccount;
+    stats: Stats;
+  };
+}

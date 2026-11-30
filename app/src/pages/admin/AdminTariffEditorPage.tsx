@@ -1,16 +1,9 @@
-import { useEffect } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  ArrowLeft,
-  Layers,
-  Plus,
-  Save,
-  Sparkles,
-  Trash2,
-  Zap,
-} from 'lucide-react';
+import { ArrowLeft, Layers, Plus, Save, Trash2, Zap } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Card,
@@ -21,31 +14,28 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui';
-import { useAppDispatch, useAppSelector } from '@/app/hooks';
-import {
-  addTariff,
-  selectTariffById,
-  updateTariff,
-} from '@/features/tariffs/tariffsSlice';
+import { useCreateTariffMutation, useUpdateTariffMutation } from '@/api/apiSlice';
+import { queryErrorMessage, queryFieldError } from '@/api/errors';
+import { useAllTariffs } from '@/api/hooks';
 import {
   AdminEmptyState,
   AdminPageHeader,
   FormFieldError,
-  TariffPreviewCard,
 } from '@/features/admin/components';
-import { FORMAT_OPTIONS } from '@/features/admin/constants';
 import {
-  EMPTY_TARIFF_FORM,
   createEmptyPackage,
+  createEmptyTariffForm,
   tariffFormSchema,
+  tariffFormToPatch,
   tariffFormToPayload,
   tariffToFormValues,
   type TariffFormValues,
 } from '@/features/admin/schemas';
-import { FORMAT_LABELS } from '@/lib/utils';
+import { formatPrice, pluralizeRu } from '@/lib/utils';
 
 const FORM_ID = 'tariff-editor-form';
 
@@ -56,20 +46,24 @@ export default function AdminTariffEditorPage() {
 }
 
 function TariffEditor({ id }: { id?: string }) {
-  const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const existing = useAppSelector((state) => (id ? selectTariffById(state, id) : undefined));
+  const tariffs = useAllTariffs();
+  const [createTariff, createState] = useCreateTariffMutation();
+  const [updateTariff, updateState] = useUpdateTariffMutation();
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const initial = id ? tariffs.items.find((item) => item.id === id) : undefined;
 
   const {
     register,
     handleSubmit,
     control,
     watch,
-    reset,
-    formState: { errors },
+    setError,
+    formState: { errors, isDirty },
   } = useForm<TariffFormValues>({
     resolver: zodResolver(tariffFormSchema),
-    defaultValues: existing ? tariffToFormValues(existing) : EMPTY_TARIFF_FORM,
+    defaultValues: initial ? tariffToFormValues(initial) : createEmptyTariffForm(),
     mode: 'onBlur',
   });
 
@@ -80,20 +74,35 @@ function TariffEditor({ id }: { id?: string }) {
   });
 
   const values = watch();
+  const isSaving = createState.isLoading || updateState.isLoading;
 
-  useEffect(() => {
-    if (existing) reset(tariffToFormValues(existing));
-  }, [existing, reset]);
+  if (id && tariffs.isLoading) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
 
-  if (id && !existing) {
+  if (id && !initial) {
     return (
       <div>
         <AdminPageHeader title="Тариф не найден" backTo="/admin/tariffs" backLabel="К тарифам" />
         <AdminEmptyState
           icon={Zap}
-          title="Такого тарифа нет"
-          description="Возможно, он был удалён. Вернитесь к списку тарифов."
+          title={tariffs.isError ? 'Не удалось загрузить тариф' : 'Такого тарифа нет'}
+          description={
+            tariffs.isError
+              ? (tariffs.errorMessage ?? 'Сервер недоступен — попробуйте обновить страницу.')
+              : 'Возможно, он был удалён. Вернитесь к списку тарифов.'
+          }
         >
+          {tariffs.isError ? (
+            <Button variant="outline" size="sm" onClick={tariffs.refetch}>
+              Повторить
+            </Button>
+          ) : null}
           <Link to="/admin/tariffs" className={buttonVariants({ size: 'sm' })}>
             <ArrowLeft className="size-4" aria-hidden />
             К списку тарифов
@@ -103,25 +112,40 @@ function TariffEditor({ id }: { id?: string }) {
     );
   }
 
-  function onSubmit(formValues: TariffFormValues) {
-    const payload = tariffFormToPayload(formValues, existing);
-    if (existing) {
-      dispatch(updateTariff({ id: existing.id, changes: payload }));
-      toast.success(`Тариф «${payload.name}» обновлён`);
-    } else {
-      dispatch(addTariff(payload));
-      toast.success(`Тариф «${payload.name}» добавлен — он уже на витрине`);
+  async function onSubmit(formValues: TariffFormValues) {
+    setFormError(null);
+    const payload = tariffFormToPayload(formValues);
+    try {
+      if (initial) {
+        const patch = tariffFormToPatch(formValues, initial);
+        if (Object.keys(patch).length === 0) {
+          toast.info('Изменений нет');
+          navigate('/admin/tariffs');
+          return;
+        }
+        await updateTariff({ id: initial.id, changes: patch }).unwrap();
+        toast.success(`Тариф «${payload.name}» обновлён`);
+      } else {
+        await createTariff(payload).unwrap();
+        toast.success(`Тариф «${payload.name}» добавлен — он уже на витрине`);
+      }
+      navigate('/admin/tariffs');
+    } catch (error) {
+      setFormError(queryErrorMessage(error as never, 'Не удалось сохранить тариф'));
+      for (const path of ['name', 'price', 'oldPrice', 'description', 'packages'] as const) {
+        const message = queryFieldError(error as never, path);
+        if (message) setError(path, { type: 'server', message });
+      }
     }
-    navigate('/admin/tariffs');
   }
 
   return (
     <div>
       <AdminPageHeader
-        title={existing ? 'Редактирование тарифа' : 'Новый тариф'}
+        title={initial ? 'Редактирование тарифа' : 'Новый тариф'}
         description={
-          existing
-            ? 'Пакеты, форматы и цена сохранятся в localStorage и сразу обновятся на витрине.'
+          initial
+            ? 'Пакеты и цена сохранятся на сервере и сразу обновятся на витрине.'
             : 'Соберите тариф из пакетов — он появится в каталоге витрины сразу после сохранения.'
         }
         backTo="/admin/tariffs"
@@ -130,363 +154,359 @@ function TariffEditor({ id }: { id?: string }) {
         <Link to="/admin/tariffs" className={buttonVariants({ variant: 'outline' })}>
           Отмена
         </Link>
-        <Button type="submit" form={FORM_ID}>
+        <Button type="submit" form={FORM_ID} disabled={isSaving}>
           <Save className="size-4" aria-hidden />
-          {existing ? 'Сохранить' : 'Добавить тариф'}
+          {isSaving ? 'Сохраняем…' : initial ? 'Сохранить' : 'Добавить тариф'}
         </Button>
       </AdminPageHeader>
 
-      <form
-        id={FORM_ID}
-        onSubmit={handleSubmit(onSubmit)}
-        noValidate
-        className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]"
-      >
-        <div className="space-y-4">
-          <Card>
-            <CardHeader className="pb-4">
-              <CardTitle className="flex items-center gap-2">
-                <Zap className="size-5 text-brand-600" aria-hidden />
-                Основное
-              </CardTitle>
-              <CardDescription>Название, цена и описание тарифа.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">Название тарифа</Label>
-                <Input
-                  id="name"
-                  placeholder="МегаФон Оптимум"
-                  aria-invalid={errors.name ? true : undefined}
-                  {...register('name')}
-                />
-                <FormFieldError message={errors.name?.message} />
-              </div>
+      <form id={FORM_ID} onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+        {formError ? (
+          <p
+            role="alert"
+            className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700"
+          >
+            {formError}
+          </p>
+        ) : null}
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="price">Цена, ₽/мес</Label>
-                  <Input
-                    id="price"
-                    type="number"
-                    min={1}
-                    step={1}
-                    inputMode="numeric"
-                    aria-invalid={errors.price ? true : undefined}
-                    {...register('price', { valueAsNumber: true })}
-                  />
-                  <FormFieldError message={errors.price?.message} />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="oldPrice">Старая цена, ₽</Label>
-                  <Input
-                    id="oldPrice"
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="Не задана"
-                    aria-invalid={errors.oldPrice ? true : undefined}
-                    {...register('oldPrice')}
-                  />
-                  <FormFieldError message={errors.oldPrice?.message} />
-                  <p className="text-xs text-ink-muted">
-                    Показывается зачёркнутой рядом с ценой. Оставьте пустым, если скидки нет.
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="description">Описание</Label>
-                <Textarea
-                  id="description"
-                  rows={4}
-                  placeholder="Кому подойдёт тариф, что входит и как подключить."
-                  aria-invalid={errors.description ? true : undefined}
-                  {...register('description')}
-                />
-                <FormFieldError message={errors.description?.message} />
-              </div>
-
-              <div className="space-y-2">
-                <Label>Форматы получения</Label>
-                <div className="flex flex-wrap gap-2">
-                  {FORMAT_OPTIONS.map((format) => (
-                    <label
-                      key={format}
-                      className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-line-strong bg-surface px-3.5 text-sm font-semibold text-ink transition-colors hover:border-brand-300 has-[:checked]:border-brand-400 has-[:checked]:bg-brand-50 has-[:checked]:text-brand-800"
-                    >
-                      <input
-                        type="checkbox"
-                        value={format}
-                        className="size-4 accent-brand-500"
-                        {...register('formats')}
-                      />
-                      {FORMAT_LABELS[format]}
-                    </label>
-                  ))}
-                </div>
-                <FormFieldError message={errors.formats?.message} />
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-line bg-canvas/60 px-4 py-2.5">
-                  <div>
-                    <Label htmlFor="popular" className="cursor-pointer">
-                      Популярный
-                    </Label>
-                    <p className="text-xs text-ink-muted">Пометка «Хит» на витрине</p>
-                  </div>
-                  <Controller
-                    control={control}
-                    name="popular"
-                    render={({ field }) => (
-                      <Switch
-                        id="popular"
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                        aria-label="Популярный тариф"
-                      />
-                    )}
-                  />
-                </div>
-                <div className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-line bg-canvas/60 px-4 py-2.5">
-                  <div>
-                    <Label htmlFor="tariff-active" className="cursor-pointer">
-                      Активен
-                    </Label>
-                    <p className="text-xs text-ink-muted">Виден в каталоге витрины</p>
-                  </div>
-                  <Controller
-                    control={control}
-                    name="active"
-                    render={({ field }) => (
-                      <Switch
-                        id="tariff-active"
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                        aria-label="Тариф активен"
-                      />
-                    )}
-                  />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex-row items-start justify-between gap-3 pb-4">
-              <div>
+        <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="space-y-4">
+            <Card>
+              <CardHeader className="pb-4">
                 <CardTitle className="flex items-center gap-2">
-                  <Layers className="size-5 text-brand-600" aria-hidden />
-                  Пакеты
+                  <Zap className="size-5 text-brand-600" aria-hidden />
+                  Основное
                 </CardTitle>
                 <CardDescription>
-                  Интернет и минуты — число или «Безлимит». Доплата добавляется к цене тарифа.
+                  Название, цена и описание. Тариф доступен и как eSIM, и в салоне — способ получения
+                  покупатель выбирает при оформлении.
                 </CardDescription>
-              </div>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => append(createEmptyPackage(`Пакет ${fields.length + 1}`))}
-              >
-                <Plus className="size-4" aria-hidden />
-                Пакет
-              </Button>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <FormFieldError message={errors.packages?.message} />
-              {fields.map((field, index) => {
-                const packageErrors = errors.packages?.[index];
-                return (
-                  <div
-                    key={field.fieldKey}
-                    className="rounded-card border border-line bg-canvas/40 p-3.5"
-                  >
-                    <div className="mb-3 flex items-center justify-between gap-2">
-                      <p className="text-sm font-bold text-ink">Пакет {index + 1}</p>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="text-ink-muted hover:bg-red-50 hover:text-red-700"
-                        disabled={fields.length <= 1}
-                        title={
-                          fields.length <= 1 ? 'Должен остаться хотя бы один пакет' : undefined
-                        }
-                        onClick={() => remove(index)}
-                      >
-                        <Trash2 className="size-4" aria-hidden />
-                        Удалить
-                      </Button>
-                    </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="name">Название тарифа</Label>
+                  <Input
+                    id="name"
+                    placeholder="МегаФон Оптимум"
+                    aria-invalid={errors.name ? true : undefined}
+                    {...register('name')}
+                  />
+                  <FormFieldError message={errors.name?.message} />
+                </div>
 
-                    <div className="space-y-3">
-                      <div className="space-y-2">
-                        <Label htmlFor={`packages-${index}-title`}>Название пакета</Label>
-                        <Input
-                          id={`packages-${index}-title`}
-                          placeholder="Основной пакет"
-                          aria-invalid={packageErrors?.title ? true : undefined}
-                          {...register(`packages.${index}.title`)}
-                        />
-                        <FormFieldError message={packageErrors?.title?.message} />
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <Label htmlFor={`packages-${index}-internet`}>Интернет, ГБ</Label>
-                            <Controller
-                              control={control}
-                              name={`packages.${index}.internetUnlimited`}
-                              render={({ field: switchField }) => (
-                                <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-ink-muted">
-                                  <Switch
-                                    checked={switchField.value}
-                                    onCheckedChange={switchField.onChange}
-                                    aria-label={`Безлимитный интернет в пакете ${index + 1}`}
-                                  />
-                                  Безлимит
-                                </label>
-                              )}
-                            />
-                          </div>
-                          <Input
-                            id={`packages-${index}-internet`}
-                            type="number"
-                            min={0}
-                            step={1}
-                            inputMode="numeric"
-                            placeholder="0"
-                            disabled={values.packages?.[index]?.internetUnlimited}
-                            aria-invalid={packageErrors?.internetGb ? true : undefined}
-                            {...register(`packages.${index}.internetGb`, {
-                              valueAsNumber: true,
-                              setValueAs: (value: unknown) => (value === '' ? 0 : Number(value)),
-                            })}
-                          />
-                          <FormFieldError message={packageErrors?.internetGb?.message} />
-                        </div>
-
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <Label htmlFor={`packages-${index}-minutes`}>Минуты</Label>
-                            <Controller
-                              control={control}
-                              name={`packages.${index}.minutesUnlimited`}
-                              render={({ field: switchField }) => (
-                                <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-ink-muted">
-                                  <Switch
-                                    checked={switchField.value}
-                                    onCheckedChange={switchField.onChange}
-                                    aria-label={`Безлимитные минуты в пакете ${index + 1}`}
-                                  />
-                                  Безлимит
-                                </label>
-                              )}
-                            />
-                          </div>
-                          <Input
-                            id={`packages-${index}-minutes`}
-                            type="number"
-                            min={0}
-                            step={1}
-                            inputMode="numeric"
-                            placeholder="0"
-                            disabled={values.packages?.[index]?.minutesUnlimited}
-                            aria-invalid={packageErrors?.minutes ? true : undefined}
-                            {...register(`packages.${index}.minutes`, {
-                              valueAsNumber: true,
-                              setValueAs: (value: unknown) => (value === '' ? 0 : Number(value)),
-                            })}
-                          />
-                          <FormFieldError message={packageErrors?.minutes?.message} />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3.5 py-2">
-                          <Label
-                            htmlFor={`packages-${index}-social`}
-                            className="cursor-pointer text-xs"
-                          >
-                            Соцсети безлимит
-                          </Label>
-                          <Controller
-                            control={control}
-                            name={`packages.${index}.socialUnlimited`}
-                            render={({ field: switchField }) => (
-                              <Switch
-                                id={`packages-${index}-social`}
-                                checked={switchField.value}
-                                onCheckedChange={switchField.onChange}
-                                aria-label={`Безлимит на соцсети в пакете ${index + 1}`}
-                              />
-                            )}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor={`packages-${index}-addon`}>Доплата, ₽</Label>
-                          <Input
-                            id={`packages-${index}-addon`}
-                            type="number"
-                            min={0}
-                            step={1}
-                            inputMode="numeric"
-                            placeholder="0"
-                            aria-invalid={packageErrors?.priceAddon ? true : undefined}
-                            {...register(`packages.${index}.priceAddon`, {
-                              valueAsNumber: true,
-                              setValueAs: (value: unknown) => (value === '' ? 0 : Number(value)),
-                            })}
-                          />
-                          <FormFieldError message={packageErrors?.priceAddon?.message} />
-                        </div>
-                      </div>
-                    </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="price">Цена, ₽/мес</Label>
+                    <Input
+                      id="price"
+                      type="number"
+                      min={1}
+                      step={1}
+                      inputMode="numeric"
+                      aria-invalid={errors.price ? true : undefined}
+                      {...register('price', { valueAsNumber: true })}
+                    />
+                    <FormFieldError message={errors.price?.message} />
                   </div>
-                );
-              })}
+                  <div className="space-y-2">
+                    <Label htmlFor="oldPrice">Старая цена, ₽</Label>
+                    <Input
+                      id="oldPrice"
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="Не задана"
+                      aria-invalid={errors.oldPrice ? true : undefined}
+                      {...register('oldPrice')}
+                    />
+                    <FormFieldError message={errors.oldPrice?.message} />
+                    <p className="text-xs text-ink-muted">
+                      Показывается зачёркнутой рядом с ценой. Оставьте пустым, если скидки нет.
+                    </p>
+                  </div>
+                </div>
 
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full"
-                onClick={() => append(createEmptyPackage(`Пакет ${fields.length + 1}`))}
-              >
-                <Plus className="size-4" aria-hidden />
-                Добавить пакет
+                <div className="space-y-2">
+                  <Label htmlFor="description">Описание</Label>
+                  <Textarea
+                    id="description"
+                    rows={4}
+                    placeholder="Кому подойдёт тариф, что входит и как подключить."
+                    aria-invalid={errors.description ? true : undefined}
+                    {...register('description')}
+                  />
+                  <FormFieldError message={errors.description?.message} />
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-line bg-canvas/60 px-4 py-2.5">
+                    <div>
+                      <Label htmlFor="popular" className="cursor-pointer">
+                        Хит линейки
+                      </Label>
+                      <p className="text-xs text-ink-muted">Бейдж «Хит» на витрине</p>
+                    </div>
+                    <Controller
+                      control={control}
+                      name="popular"
+                      render={({ field }) => (
+                        <Switch
+                          id="popular"
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                          aria-label="Хит линейки"
+                        />
+                      )}
+                    />
+                  </div>
+                  <div className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-line bg-canvas/60 px-4 py-2.5">
+                    <div>
+                      <Label htmlFor="tariff-active" className="cursor-pointer">
+                        Активен
+                      </Label>
+                      <p className="text-xs text-ink-muted">Виден в каталоге витрины</p>
+                    </div>
+                    <Controller
+                      control={control}
+                      name="active"
+                      render={({ field }) => (
+                        <Switch
+                          id="tariff-active"
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                          aria-label="Тариф активен"
+                        />
+                      )}
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex-row items-start justify-between gap-3 pb-4">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <Layers className="size-5 text-brand-600" aria-hidden />
+                    Пакеты
+                  </CardTitle>
+                  <CardDescription>
+                    Интернет и минуты — число или «Безлимит». Доплата добавляется к цене тарифа.
+                  </CardDescription>
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => append(createEmptyPackage(`Пакет ${fields.length + 1}`))}
+                >
+                  <Plus className="size-4" aria-hidden />
+                  Пакет
+                </Button>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <FormFieldError message={errors.packages?.message} />
+                {fields.map((field, index) => {
+                  const packageErrors = errors.packages?.[index];
+                  return (
+                    <div key={field.fieldKey} className="rounded-card border border-line bg-canvas/40 p-3.5">
+                      <div className="mb-3 flex items-center justify-between gap-2">
+                        <p className="text-sm font-bold text-ink">Пакет {index + 1}</p>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="text-ink-muted hover:bg-red-50 hover:text-red-700"
+                          disabled={fields.length <= 1}
+                          title={fields.length <= 1 ? 'Должен остаться хотя бы один пакет' : undefined}
+                          onClick={() => remove(index)}
+                        >
+                          <Trash2 className="size-4" aria-hidden />
+                          Удалить
+                        </Button>
+                      </div>
+
+                      <div className="space-y-3">
+                        <div className="space-y-2">
+                          <Label htmlFor={`packages-${index}-title`}>Название пакета</Label>
+                          <Input
+                            id={`packages-${index}-title`}
+                            placeholder="Основной пакет"
+                            aria-invalid={packageErrors?.title ? true : undefined}
+                            {...register(`packages.${index}.title`)}
+                          />
+                          <FormFieldError message={packageErrors?.title?.message} />
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <Label htmlFor={`packages-${index}-internet`}>Интернет, ГБ</Label>
+                              <Controller
+                                control={control}
+                                name={`packages.${index}.internetUnlimited`}
+                                render={({ field: switchField }) => (
+                                  <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-ink-muted">
+                                    <Switch
+                                      checked={switchField.value}
+                                      onCheckedChange={switchField.onChange}
+                                      aria-label={`Безлимитный интернет в пакете ${index + 1}`}
+                                    />
+                                    Безлимит
+                                  </label>
+                                )}
+                              />
+                            </div>
+                            <Input
+                              id={`packages-${index}-internet`}
+                              type="number"
+                              min={0}
+                              step={1}
+                              inputMode="numeric"
+                              placeholder="0"
+                              disabled={values.packages?.[index]?.internetUnlimited}
+                              aria-invalid={packageErrors?.internetGb ? true : undefined}
+                              {...register(`packages.${index}.internetGb`, {
+                                valueAsNumber: true,
+                                setValueAs: (value: unknown) => (value === '' ? 0 : Number(value)),
+                              })}
+                            />
+                            <FormFieldError message={packageErrors?.internetGb?.message} />
+                          </div>
+
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <Label htmlFor={`packages-${index}-minutes`}>Минуты</Label>
+                              <Controller
+                                control={control}
+                                name={`packages.${index}.minutesUnlimited`}
+                                render={({ field: switchField }) => (
+                                  <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-ink-muted">
+                                    <Switch
+                                      checked={switchField.value}
+                                      onCheckedChange={switchField.onChange}
+                                      aria-label={`Безлимитные минуты в пакете ${index + 1}`}
+                                    />
+                                    Безлимит
+                                  </label>
+                                )}
+                              />
+                            </div>
+                            <Input
+                              id={`packages-${index}-minutes`}
+                              type="number"
+                              min={0}
+                              step={1}
+                              inputMode="numeric"
+                              placeholder="0"
+                              disabled={values.packages?.[index]?.minutesUnlimited}
+                              aria-invalid={packageErrors?.minutes ? true : undefined}
+                              {...register(`packages.${index}.minutes`, {
+                                valueAsNumber: true,
+                                setValueAs: (value: unknown) => (value === '' ? 0 : Number(value)),
+                              })}
+                            />
+                            <FormFieldError message={packageErrors?.minutes?.message} />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          <div className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3.5 py-2">
+                            <Label htmlFor={`packages-${index}-social`} className="cursor-pointer text-xs">
+                              Соцсети безлимит
+                            </Label>
+                            <Controller
+                              control={control}
+                              name={`packages.${index}.socialUnlimited`}
+                              render={({ field: switchField }) => (
+                                <Switch
+                                  id={`packages-${index}-social`}
+                                  checked={switchField.value}
+                                  onCheckedChange={switchField.onChange}
+                                  aria-label={`Безлимит на соцсети в пакете ${index + 1}`}
+                                />
+                              )}
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor={`packages-${index}-addon`}>Доплата, ₽</Label>
+                            <Input
+                              id={`packages-${index}-addon`}
+                              type="number"
+                              min={0}
+                              step={1}
+                              inputMode="numeric"
+                              placeholder="0"
+                              aria-invalid={packageErrors?.priceAddon ? true : undefined}
+                              {...register(`packages.${index}.priceAddon`, {
+                                valueAsNumber: true,
+                                setValueAs: (value: unknown) => (value === '' ? 0 : Number(value)),
+                              })}
+                            />
+                            <FormFieldError message={packageErrors?.priceAddon?.message} />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => append(createEmptyPackage(`Пакет ${fields.length + 1}`))}
+                >
+                  <Plus className="size-4" aria-hidden />
+                  Добавить пакет
+                </Button>
+              </CardContent>
+            </Card>
+
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end xl:hidden">
+              <Link to="/admin/tariffs" className={buttonVariants({ variant: 'outline' })}>
+                Отмена
+              </Link>
+              <Button type="submit" size="lg" disabled={isSaving}>
+                <Save className="size-5" aria-hidden />
+                {isSaving ? 'Сохраняем…' : initial ? 'Сохранить' : 'Добавить тариф'}
               </Button>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end xl:hidden">
+          <aside className="xl:sticky xl:top-6">
+            <Card className="p-4">
+              <p className="text-xs font-bold uppercase tracking-wide text-ink-muted">Итог на витрине</p>
+              <p className="mt-2 text-2xl font-extrabold tabular-nums text-ink">
+                {formatPrice(Number.isFinite(values.price) ? values.price : 0)}
+                <span className="ml-1 text-xs font-semibold text-ink-muted">/ мес</span>
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                {fields.length} {pluralizeRu(fields.length, ['пакет', 'пакета', 'пакетов'])} · любой
+                способ получения.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                <Badge variant="outline">eSIM или салон</Badge>
+                {values.popular ? <Badge variant="default">Хит</Badge> : null}
+                {values.active ? <Badge variant="muted">Активен</Badge> : <Badge variant="danger">Скрыт</Badge>}
+              </div>
+              {isDirty ? (
+                <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800">
+                  Есть несохранённые изменения
+                </p>
+              ) : null}
+            </Card>
+          </aside>
+
+          <div className="hidden justify-end gap-2 xl:col-span-2 xl:flex">
             <Link to="/admin/tariffs" className={buttonVariants({ variant: 'outline' })}>
               Отмена
             </Link>
-            <Button type="submit" size="lg">
-              <Save className="size-5" aria-hidden />
-              {existing ? 'Сохранить' : 'Добавить тариф'}
+            <Button type="submit" disabled={isSaving}>
+              <Save className="size-4" aria-hidden />
+              {isSaving ? 'Сохраняем…' : initial ? 'Сохранить' : 'Добавить тариф'}
             </Button>
           </div>
-        </div>
-
-        <div className="space-y-3 xl:sticky xl:top-6">
-          <TariffPreviewCard values={values} />
-          <div className="flex items-start gap-2 rounded-xl border border-line bg-surface px-3.5 py-3 text-xs leading-relaxed text-ink-muted">
-            <Sparkles className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden />
-            Слева — как карточка будет выглядеть на витрине. Сохранение сразу обновит каталог.
-          </div>
-        </div>
-
-        <div className="hidden justify-end gap-2 xl:col-span-2 xl:flex">
-          <Link to="/admin/tariffs" className={buttonVariants({ variant: 'outline' })}>
-            Отмена
-          </Link>
-          <Button type="submit">
-            <Save className="size-4" aria-hidden />
-            {existing ? 'Сохранить' : 'Добавить тариф'}
-          </Button>
         </div>
       </form>
     </div>

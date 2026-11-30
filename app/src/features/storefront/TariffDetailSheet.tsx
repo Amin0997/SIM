@@ -3,17 +3,22 @@ import {
   ArrowRight,
   Check,
   MessageCircle,
-  Nfc,
   Package,
   Phone,
   ShoppingBag,
-  Store,
   Wifi,
 } from 'lucide-react';
 import type { Tariff } from '@/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
 import { useAppSelector } from '@/app/hooks';
 import { useCart } from '@/features/cart/useCart';
 import { formatPrice } from '@/lib/utils';
@@ -31,7 +36,7 @@ interface TariffDetailSheetProps {
   onOpenChange: (open: boolean) => void;
 }
 
-/** Подробности тарифа: пакеты, состав, как подключить. */
+/** Подробности тарифа: пакеты, состав, как подключить — в стиле старых модалок. */
 export function TariffDetailSheet({ tariff, open, onOpenChange }: TariffDetailSheetProps) {
   const navigate = useNavigate();
   const cart = useCart();
@@ -52,67 +57,56 @@ export function TariffDetailSheet({ tariff, open, onOpenChange }: TariffDetailSh
       <SheetContent side="right" className="w-full max-w-md gap-0 p-0">
         {tariff ? (
           <>
-            <SheetHeader className="border-b border-line px-5 pb-5 pr-14 pt-6">
+            <SheetHeader className="border-b-[1.5px] border-line px-5 pb-5 pt-6 pr-16">
               <div className="flex flex-wrap items-center gap-1.5">
                 {tariff.popular ? <Badge>Хит линейки</Badge> : null}
-                {tariff.formats.map((format) => (
-                  <Badge key={format} variant="outline" className="gap-1 bg-surface">
-                    {format === 'eSIM' ? (
-                      <Nfc className="size-3" aria-hidden />
-                    ) : (
-                      <Store className="size-3" aria-hidden />
-                    )}
-                    {format}
-                  </Badge>
-                ))}
+                <Badge variant="mint">Доступно как eSIM или в салоне</Badge>
               </div>
-              <SheetTitle className="mt-2 text-2xl">{tariff.name}</SheetTitle>
+              <SheetTitle className="mt-2 text-[clamp(24px,6vw,30px)]">{tariff.name}</SheetTitle>
               <SheetDescription>{tariff.description}</SheetDescription>
             </SheetHeader>
 
             <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-5 py-5">
-              <div className="flex items-baseline gap-2 rounded-card border border-brand-200 bg-brand-50/70 p-4">
-                <span className="text-2xl font-extrabold tracking-tight text-ink tabular-nums">
+              <div className="flex flex-wrap items-baseline gap-2 rounded-lg bg-accent-tint px-5 py-4">
+                <span className="text-[32px] font-extrabold leading-none tracking-[-0.02em] text-ink tabular-nums">
                   {formatPrice(tariff.price)}
                 </span>
-                <span className="text-sm font-medium text-ink-muted">/ месяц</span>
+                <span className="text-[14.5px] font-semibold text-ink-soft">/ месяц</span>
                 {tariff.oldPrice !== null ? (
-                  <span className="text-sm text-ink-muted line-through tabular-nums">
+                  <s className="text-sm font-semibold text-ink-muted tabular-nums">
                     {formatPrice(tariff.oldPrice)}
-                  </span>
+                  </s>
                 ) : null}
               </div>
 
               <section aria-labelledby="tariff-packages">
-                <h3 id="tariff-packages" className="text-sm font-bold text-ink">
+                <h3 id="tariff-packages" className="mb-3 flex items-center gap-2 text-[19px] text-ink">
+                  <Package className="size-[18px] text-accent" aria-hidden />
                   Пакеты
                 </h3>
-                <ul className="mt-3 flex flex-col gap-2.5">
+                <ul className="flex flex-col gap-2.5">
                   {tariff.packages.map((pack) => (
-                    <li
-                      key={pack.id}
-                      className="rounded-xl border border-line bg-surface p-3.5"
-                    >
+                    <li key={pack.id} className="rounded-md border-[1.5px] border-line bg-surface p-3.5">
                       <div className="flex items-center justify-between gap-3">
-                        <p className="text-sm font-bold text-ink">{pack.title}</p>
+                        <p className="text-[15.5px] font-bold text-ink">{pack.title}</p>
                         {pack.priceAddon ? (
-                          <span className="text-xs font-semibold text-brand-700">
+                          <span className="whitespace-nowrap text-[13px] font-extrabold text-good">
                             +{formatPrice(pack.priceAddon)} / мес
                           </span>
                         ) : null}
                       </div>
-                      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
+                      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13.5px] font-semibold text-ink-soft">
                         <span className="inline-flex items-center gap-1.5">
-                          <Wifi className="size-3.5 text-brand-600" aria-hidden />
+                          <Wifi className="size-3.5 text-accent" aria-hidden />
                           {formatGb(pack.internetGb)}
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                          <Phone className="size-3.5 text-brand-600" aria-hidden />
+                          <Phone className="size-3.5 text-accent" aria-hidden />
                           {formatMinutes(pack.minutes)}
                         </span>
                         {pack.socialUnlimited ? (
                           <span className="inline-flex items-center gap-1.5">
-                            <MessageCircle className="size-3.5 text-brand-600" aria-hidden />
+                            <MessageCircle className="size-3.5 text-accent" aria-hidden />
                             Соцсети безлимит
                           </span>
                         ) : null}
@@ -123,10 +117,11 @@ export function TariffDetailSheet({ tariff, open, onOpenChange }: TariffDetailSh
               </section>
 
               <section aria-labelledby="tariff-includes">
-                <h3 id="tariff-includes" className="text-sm font-bold text-ink">
+                <h3 id="tariff-includes" className="mb-3 flex items-center gap-2 text-[19px] text-ink">
+                  <Check className="size-[18px] text-accent" strokeWidth={3} aria-hidden />
                   Что входит
                 </h3>
-                <ul className="mt-3 flex flex-col gap-2.5">
+                <ul className="grid gap-2">
                   {[
                     `Интернет: ${formatGb(tariffInternet(tariff))}`,
                     `Звонки: ${formatMinutes(tariffMinutes(tariff))}`,
@@ -134,10 +129,11 @@ export function TariffDetailSheet({ tariff, open, onOpenChange }: TariffDetailSh
                     'Бесплатный перенос номера к МегаФону',
                     'Подключение на выбранный номер MegaTon sim',
                   ].map((item) => (
-                    <li key={item} className="flex items-start gap-2.5 text-sm text-ink-soft">
-                      <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-700">
-                        <Check className="size-3" strokeWidth={3} aria-hidden />
-                      </span>
+                    <li
+                      key={item}
+                      className="flex items-start gap-2.5 rounded-sm border border-line bg-canvas-alt px-3.5 py-2.5 text-[15px] font-semibold text-ink-soft"
+                    >
+                      <Check className="mt-0.5 size-4 shrink-0 text-good" strokeWidth={3} aria-hidden />
                       {item}
                     </li>
                   ))}
@@ -145,17 +141,18 @@ export function TariffDetailSheet({ tariff, open, onOpenChange }: TariffDetailSh
               </section>
 
               <section aria-labelledby="tariff-how">
-                <h3 id="tariff-how" className="text-sm font-bold text-ink">
+                <h3 id="tariff-how" className="mb-3 flex items-center gap-2 text-[19px] text-ink">
+                  <ArrowRight className="size-[18px] text-accent" aria-hidden />
                   Как подключить
                 </h3>
-                <ol className="mt-3 flex flex-col gap-3">
+                <ol className="grid gap-2.5">
                   {[
                     'Выберите номер в каталоге и добавьте его в корзину',
                     'Добавьте тариф — он подключится к выбранному номеру',
                     'Подтвердите заказ и получите eSIM на e-mail или SIM в салоне',
                   ].map((step, index) => (
-                    <li key={step} className="flex items-start gap-3 text-sm text-ink-soft">
-                      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">
+                    <li key={step} className="grid grid-cols-[30px_1fr] items-start gap-3 text-[15px] text-ink-soft">
+                      <span className="grid size-[30px] place-items-center rounded-full bg-secondary-tint text-[15px] font-extrabold text-[#5B2179]">
                         {index + 1}
                       </span>
                       {step}
@@ -164,19 +161,19 @@ export function TariffDetailSheet({ tariff, open, onOpenChange }: TariffDetailSh
                 </ol>
               </section>
 
-              <div className="flex items-start gap-2.5 rounded-card border border-line bg-canvas/60 p-4 text-xs leading-relaxed text-ink-muted">
-                <Package className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden />
+              <div className="flex items-start gap-2.5 rounded-md border border-line bg-canvas-alt px-4 py-3 text-[13.5px] font-semibold leading-relaxed text-ink-muted">
+                <Package className="mt-0.5 size-4 shrink-0 text-accent-dark" aria-hidden />
                 {hasNumber
                   ? 'Номер уже в корзине — тариф добавится к нему.'
                   : 'Сначала выберите номер: тариф подключается к номеру из шага 1.'}
               </div>
             </div>
 
-            <SheetFooter className="border-t border-line bg-surface px-5 py-4">
-              <div className="flex flex-col gap-2 sm:flex-row">
+            <SheetFooter className="border-t-[1.5px] border-line bg-surface px-5 py-4">
+              <div className="flex flex-col gap-2.5 sm:flex-row">
                 {inCart ? (
                   <Button variant="secondary" className="flex-1" onClick={cart.openCart}>
-                    <Check className="size-4" aria-hidden />
+                    <Check className="size-[18px]" aria-hidden />
                     Уже в корзине
                   </Button>
                 ) : (
@@ -185,14 +182,14 @@ export function TariffDetailSheet({ tariff, open, onOpenChange }: TariffDetailSh
                     onClick={() => cart.addTariff(tariff)}
                     aria-label={`Добавить тариф ${tariff.name} в корзину`}
                   >
-                    <ShoppingBag className="size-4" aria-hidden />
+                    <ShoppingBag className="size-[18px]" aria-hidden />
                     В корзину
                   </Button>
                 )}
                 {!hasNumber ? (
-                  <Button variant="outline" onClick={goToNumbers}>
+                  <Button variant="ghost" onClick={goToNumbers}>
                     Выбрать номер
-                    <ArrowRight className="size-4" aria-hidden />
+                    <ArrowRight className="size-[18px]" aria-hidden />
                   </Button>
                 ) : null}
               </div>

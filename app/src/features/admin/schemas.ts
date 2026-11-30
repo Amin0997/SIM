@@ -1,12 +1,8 @@
 import { z } from 'zod';
-import { CATEGORY_OPTIONS, FORMAT_OPTIONS } from '@/features/admin/constants';
-import type { PhoneNumber, SimFormat, Tariff, TariffPackage } from '@/types';
-import {
-  createId,
-  digitsFromPhone,
-  formatPhoneDigits,
-  nowIso,
-} from '@/lib/utils';
+import { CATEGORY_OPTIONS, type AdminSort } from '@/features/admin/constants';
+import type { PhoneNumber, Tariff } from '@/types';
+import type { NumberInput, NumberPatch, TariffInput, TariffPackageInput } from '@/api/types';
+import { createId, digitsFromPhone, finalNumberPrice, formatPhoneDigits, numberDiscountPercent } from '@/lib/utils';
 
 /* --------------------------------- номера -------------------------------- */
 
@@ -16,6 +12,9 @@ const optionalMoney = z
   .trim()
   .refine((value) => value === '' || /^\d+$/.test(value), 'Введите целое число');
 
+/**
+ * Форма номера. Поля «Формат» нет: номер всегда доступен и как eSIM, и в салоне.
+ */
 export const numberFormSchema = z.object({
   number: z
     .string()
@@ -26,7 +25,6 @@ export const numberFormSchema = z.object({
       'В номере должно быть 10 цифр после +7, например +7 (999) 777-77-77',
     ),
   category: z.enum(CATEGORY_OPTIONS, { error: 'Выберите категорию' }),
-  format: z.enum(FORMAT_OPTIONS, { error: 'Выберите формат' }),
   basePrice: z
     .number({ error: 'Укажите базовую цену' })
     .int('Цена — целое число рублей')
@@ -48,7 +46,6 @@ export type NumberFormValues = z.infer<typeof numberFormSchema>;
 export const EMPTY_NUMBER_FORM: NumberFormValues = {
   number: '',
   category: 'красивые',
-  format: 'eSIM',
   basePrice: 4900,
   discountPercent: 0,
   manualPrice: '',
@@ -57,12 +54,11 @@ export const EMPTY_NUMBER_FORM: NumberFormValues = {
   active: true,
 };
 
-/** Форма ↔ PhoneNumber. */
+/** Форма ↔ PhoneNumber из API. */
 export function numberToFormValues(numberDoc: PhoneNumber): NumberFormValues {
   return {
     number: numberDoc.number,
     category: numberDoc.category,
-    format: numberDoc.format,
     basePrice: numberDoc.basePrice,
     discountPercent: numberDoc.discountPercent,
     manualPrice: numberDoc.manualPrice === null ? '' : String(numberDoc.manualPrice),
@@ -84,27 +80,54 @@ export function parseTags(input: string): string[] {
     });
 }
 
-export function numberFormToPayload(
-  values: NumberFormValues,
-  existing?: PhoneNumber,
-): PhoneNumber {
-  const digits = digitsFromPhone(values.number);
+/** Нормализованные 10 цифр номера для отправки на сервер. */
+export function numberDigitsFromForm(values: NumberFormValues): string {
+  return digitsFromPhone(values.number);
+}
+
+/** Тело POST /api/numbers: id и createdAt назначает сервер. */
+export function numberFormToPayload(values: NumberFormValues): NumberInput {
+  const digits = numberDigitsFromForm(values);
   return {
-    id: existing?.id ?? createId('megaton'),
     number: formatPhoneDigits(digits),
-    digits,
-    suffix: digits.slice(-4),
     basePrice: Math.max(0, Math.round(values.basePrice)),
     discountPercent: Math.min(90, Math.max(0, Math.round(values.discountPercent))),
     manualPrice:
-      values.manualPrice.trim() === '' ? null : Math.max(0, Math.round(Number(values.manualPrice))),
-    format: values.format,
+      values.manualPrice.trim() === ''
+        ? null
+        : Math.max(0, Math.round(Number(values.manualPrice))),
     category: values.category,
     tags: parseTags(values.tags),
-    description: values.description.trim() || undefined,
+    description: values.description.trim(),
     active: values.active,
-    createdAt: existing?.createdAt ?? nowIso(),
   };
+}
+
+/** Тело PATCH /api/numbers/:id — меняем только изменившиеся поля. */
+export function numberFormToPatch(
+  values: NumberFormValues,
+  existing: PhoneNumber,
+): NumberPatch {
+  const payload = numberFormToPayload(values);
+  const current = numberToFormValues(existing);
+  const patch: NumberPatch = {};
+
+  if (digitsFromPhone(current.number) !== digitsFromPhone(values.number)) {
+    patch.number = payload.number;
+  }
+  if (current.category !== values.category) patch.category = payload.category;
+  if (current.basePrice !== payload.basePrice) patch.basePrice = payload.basePrice;
+  if (current.discountPercent !== payload.discountPercent) {
+    patch.discountPercent = payload.discountPercent;
+  }
+  if (current.manualPrice !== values.manualPrice.trim()) patch.manualPrice = payload.manualPrice;
+  if (parseTags(current.tags).join(',') !== payload.tags.join(',')) patch.tags = payload.tags;
+  if (values.description.trim() !== current.description.trim()) {
+    patch.description = payload.description;
+  }
+  if (current.active !== payload.active) patch.active = payload.active;
+
+  return patch;
 }
 
 /* -------------------------------- тарифы --------------------------------- */
@@ -122,8 +145,13 @@ const packageFormSchema = z.object({
 
 export type TariffPackageFormValues = z.infer<typeof packageFormSchema>;
 
+/** Форма тарифа. Поля «Форматы получения» нет — тариф подключается и так, и так. */
 export const tariffFormSchema = z.object({
-  name: z.string().trim().min(2, 'Название тарифа — минимум 2 символа').max(80, 'Слишком длинное название'),
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Название тарифа — минимум 2 символа')
+    .max(80, 'Слишком длинное название'),
   price: z
     .number({ error: 'Укажите цену' })
     .int('Цена — целое число рублей')
@@ -131,9 +159,6 @@ export const tariffFormSchema = z.object({
     .max(1_000_000, 'Слишком большая цена'),
   oldPrice: optionalMoney,
   description: z.string().max(900, 'Описание не длиннее 900 символов'),
-  formats: z
-    .array(z.enum(FORMAT_OPTIONS))
-    .min(1, 'Выберите хотя бы один формат получения'),
   popular: z.boolean(),
   active: z.boolean(),
   packages: z.array(packageFormSchema).min(1, 'Добавьте хотя бы один пакет'),
@@ -154,18 +179,21 @@ export function createEmptyPackage(title = 'Основной пакет'): Tarif
   };
 }
 
-export const EMPTY_TARIFF_FORM: TariffFormValues = {
-  name: '',
-  price: 590,
-  oldPrice: '',
-  description: '',
-  formats: ['eSIM'],
-  popular: false,
-  active: true,
-  packages: [createEmptyPackage()],
-};
+export function createEmptyTariffForm(): TariffFormValues {
+  return {
+    name: '',
+    price: 590,
+    oldPrice: '',
+    description: '',
+    popular: false,
+    active: true,
+    packages: [createEmptyPackage()],
+  };
+}
 
-function packageToFormValues(pkg: TariffPackage): TariffPackageFormValues {
+export const EMPTY_TARIFF_FORM: TariffFormValues = createEmptyTariffForm();
+
+function packageToFormValues(pkg: Tariff['packages'][number]): TariffPackageFormValues {
   return {
     id: pkg.id,
     title: pkg.title,
@@ -184,42 +212,100 @@ export function tariffToFormValues(tariff: Tariff): TariffFormValues {
     price: tariff.price,
     oldPrice: tariff.oldPrice === null ? '' : String(tariff.oldPrice),
     description: tariff.description,
-    formats: tariff.formats,
     popular: tariff.popular,
     active: tariff.active,
     packages: tariff.packages.map(packageToFormValues),
   };
 }
 
-export function packageFormToPayload(pkg: TariffPackageFormValues): TariffPackage {
+export function packageFormToPayload(pkg: TariffPackageFormValues): TariffPackageInput {
   return {
     id: pkg.id,
     title: pkg.title.trim(),
     internetGb: pkg.internetUnlimited ? 'Безлимит' : Math.max(0, Math.round(pkg.internetGb)),
     minutes: pkg.minutesUnlimited ? 'Безлимит' : Math.max(0, Math.round(pkg.minutes)),
     socialUnlimited: pkg.socialUnlimited,
-    priceAddon: pkg.priceAddon > 0 ? Math.round(pkg.priceAddon) : undefined,
+    ...(pkg.priceAddon > 0 ? { priceAddon: Math.round(pkg.priceAddon) } : {}),
   };
 }
 
-export function tariffFormToPayload(
-  values: TariffFormValues,
-  existing?: Tariff,
-): Tariff {
-  const formats = Array.from(new Set<SimFormat>(values.formats));
+/** Тело POST /api/tariffs. */
+export function tariffFormToPayload(values: TariffFormValues): TariffInput {
   return {
-    id: existing?.id ?? createId('tariff'),
     name: values.name.trim(),
     price: Math.max(0, Math.round(values.price)),
     oldPrice:
       values.oldPrice.trim() === '' ? null : Math.max(0, Math.round(Number(values.oldPrice))),
     description: values.description.trim(),
     packages: values.packages.map(packageFormToPayload),
-    formats,
     popular: values.popular,
     active: values.active,
-    createdAt: existing?.createdAt ?? nowIso(),
   };
+}
+
+/** Тело PATCH /api/tariffs/:id — только изменившиеся поля. */
+export function tariffFormToPatch(values: TariffFormValues, existing: Tariff): Partial<TariffInput> {
+  const payload = tariffFormToPayload(values);
+  const current = tariffToFormValues(existing);
+  const patch: Partial<TariffInput> = {};
+
+  if (current.name.trim() !== payload.name) patch.name = payload.name;
+  if (current.price !== payload.price) patch.price = payload.price;
+  if (current.oldPrice.trim() !== values.oldPrice.trim()) patch.oldPrice = payload.oldPrice;
+  if (current.description.trim() !== payload.description) patch.description = payload.description;
+  if (current.popular !== payload.popular) patch.popular = payload.popular;
+  if (current.active !== payload.active) patch.active = payload.active;
+  const packagesChanged = JSON.stringify(payload.packages) !== current.packages.map(packageKey).join('|');
+  if (packagesChanged) patch.packages = payload.packages;
+
+  return patch;
+}
+
+/** Стабильный ключ пакета для сравнения «изменилось ли». */
+function packageKey(pkg: TariffPackageFormValues): string {
+  const payload = packageFormToPayload(pkg);
+  return JSON.stringify(payload);
+}
+
+/* ------------------------------ сортировки ------------------------------- */
+
+/** Сортировка списка номеров в админке (популярности нет). */
+export function sortAdminNumbers<T extends PhoneNumber>(items: T[], sort: AdminSort): T[] {
+  const result = [...items];
+  switch (sort) {
+    case 'price-asc':
+      result.sort((a, b) => finalNumberPrice(a) - finalNumberPrice(b));
+      break;
+    case 'price-desc':
+      result.sort((a, b) => finalNumberPrice(b) - finalNumberPrice(a));
+      break;
+    case 'discount':
+      result.sort(
+        (a, b) =>
+          numberDiscountPercent(b) - numberDiscountPercent(a) ||
+          finalNumberPrice(a) - finalNumberPrice(b),
+      );
+      break;
+    default:
+      result.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+  return result;
+}
+
+/** Сортировка списка тарифов в админке. */
+export function sortAdminTariffs<T extends Tariff>(items: T[], sort: AdminSort): T[] {
+  const result = [...items];
+  switch (sort) {
+    case 'price-asc':
+      result.sort((a, b) => a.price - b.price);
+      break;
+    case 'price-desc':
+      result.sort((a, b) => b.price - a.price);
+      break;
+    default:
+      result.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+  return result;
 }
 
 /* ------------------------------ настройки -------------------------------- */

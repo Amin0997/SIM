@@ -1,4 +1,4 @@
-# Node
+﻿# Node
 node_modules/
 npm-debug.log*
 yarn-error.log*
@@ -32,4 +32,8 @@ screenshots/tmp/
 
 # TS build info
 *.tsbuildinfo
+
+# Server runtime data (JSON-база создаётся при первом старте)
+server/data/
+server/.env
 

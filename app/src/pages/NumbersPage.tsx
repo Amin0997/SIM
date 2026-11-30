@@ -9,7 +9,7 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
-import type { NumberCategory, PhoneNumber, SimFormat } from '@/types';
+import type { NumberCategory, PhoneNumber } from '@/types';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -30,16 +30,18 @@ import { StaggerList } from '@/components/site/motion';
 import { NumberCard } from '@/features/storefront/NumberCard';
 import { NumberDetailSheet } from '@/features/storefront/NumberDetailSheet';
 import {
+  DEFAULT_NUMBER_SORT,
   NUMBER_CATEGORY_FILTERS,
   NUMBER_SORT_LABELS,
+  NUMBER_SORT_OPTIONS,
   normalizeDigits,
   numberMatchesQuery,
   sortNumbers,
   type NumberSort,
 } from '@/features/storefront/number-utils';
-import { FORMAT_FILTER_LABELS } from '@/features/storefront/constants';
-import { useAppSelector } from '@/app/hooks';
-import { selectActiveNumbers } from '@/features/numbers/numbersSlice';
+import { useActiveNumbers } from '@/api/hooks';
+import { ServerUnavailable } from '@/components/site/ServerUnavailable';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   cn,
   finalNumberPrice,
@@ -52,19 +54,18 @@ const PRICE_MIN = 0;
 const PRICE_MAX = 25000;
 const PAGE_SIZE = 12;
 
-const FORMAT_FILTERS: readonly (SimFormat | 'all')[] = ['all', 'eSIM', 'салон'];
-
+/** «Активный фильтр» — `active-pill` старого каталога: мятная пилюля с крестиком. */
 function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-pill border border-brand-200 bg-brand-50 py-1 pl-3 pr-1.5 text-xs font-semibold text-brand-800">
+    <span className="inline-flex min-h-9 items-center gap-1.5 rounded-pill bg-accent-tint py-[5px] pl-3 pr-1.5 text-sm font-bold text-accent-deeper">
       {label}
       <button
         type="button"
         onClick={onRemove}
         aria-label={`Убрать фильтр: ${label}`}
-        className="grid size-7 place-items-center rounded-full text-brand-700 transition-colors hover:bg-brand-200"
+        className="grid size-7 place-items-center rounded-full bg-[rgba(0,122,61,0.12)] text-accent-deeper transition-colors hover:bg-[rgba(0,122,61,0.24)]"
       >
-        <X className="size-3.5" aria-hidden />
+        <X className="size-3.5" strokeWidth={2.6} aria-hidden />
       </button>
     </span>
   );
@@ -72,14 +73,13 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
 
 export default function NumbersPage() {
   const [searchParams] = useSearchParams();
-  const numbers = useAppSelector(selectActiveNumbers);
+  const { items: numbers, isLoading, isError, errorMessage, refetch, isFetching } = useActiveNumbers();
 
   const [query, setQuery] = useState(() => normalizeDigits(searchParams.get('digits') ?? ''));
   const [category, setCategory] = useState<NumberCategory | 'all'>('all');
-  const [format, setFormat] = useState<SimFormat | 'all'>('all');
   const [priceRange, setPriceRange] = useState<[number, number]>([PRICE_MIN, PRICE_MAX]);
   const [discountOnly, setDiscountOnly] = useState(false);
-  const [sort, setSort] = useState<NumberSort>('popular');
+  const [sort, setSort] = useState<NumberSort>(DEFAULT_NUMBER_SORT);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [selected, setSelected] = useState<PhoneNumber | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -89,27 +89,25 @@ export default function NumbersPage() {
       (number) =>
         numberMatchesQuery(number, query) &&
         (category === 'all' || number.category === category) &&
-        (format === 'all' || number.format === format) &&
         finalNumberPrice(number) >= priceRange[0] &&
         finalNumberPrice(number) <= priceRange[1] &&
         (!discountOnly || numberDiscountPercent(number) > 0),
     );
     return sortNumbers(result, sort);
-  }, [numbers, query, category, format, priceRange, discountOnly, sort]);
+  }, [numbers, query, category, priceRange, discountOnly, sort]);
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [query, category, format, priceRange, discountOnly, sort]);
+  }, [query, category, priceRange, discountOnly, sort]);
 
   const visible = filtered.slice(0, visibleCount);
 
   const resetFilters = () => {
     setQuery('');
     setCategory('all');
-    setFormat('all');
     setPriceRange([PRICE_MIN, PRICE_MAX]);
     setDiscountOnly(false);
-    setSort('popular');
+    setSort(DEFAULT_NUMBER_SORT);
   };
 
   const openDetails = (number: PhoneNumber) => {
@@ -124,13 +122,6 @@ export default function NumbersPage() {
   if (category !== 'all') {
     const label = NUMBER_CATEGORY_FILTERS.find((item) => item.value === category)?.label ?? category;
     chips.push({ key: 'category', label, onRemove: () => setCategory('all') });
-  }
-  if (format !== 'all') {
-    chips.push({
-      key: 'format',
-      label: FORMAT_FILTER_LABELS[format],
-      onRemove: () => setFormat('all'),
-    });
   }
   if (priceRange[0] !== PRICE_MIN || priceRange[1] !== PRICE_MAX) {
     chips.push({
@@ -155,142 +146,116 @@ export default function NumbersPage() {
         description="Красивые, зеркальные и простые номера с подключением eSIM за 5 минут или выдачей в салоне. Номер — основной продукт, тариф подключите следующим шагом."
         badges={['Только МегаФон', 'eSIM или салон', 'Возврат 14 дней']}
         actions={
-          <Link to="/tariffs" className={cn(buttonVariants({ variant: 'outline' }))}>
+          <Link to="/tariffs" className={cn(buttonVariants({ variant: 'ghost' }))}>
             Подобрать тариф
             <ArrowRight className="size-4" aria-hidden />
           </Link>
         }
       />
 
-      <Section className="pt-8 sm:pt-10">
-        <div className="grid gap-6 lg:grid-cols-[272px_1fr] lg:gap-8">
-          <aside className="lg:sticky lg:top-24 lg:self-start">
-            <Card className="p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
-                  <SlidersHorizontal className="size-4 text-brand-600" aria-hidden />
+      <Section className="pt-8 pb-[clamp(40px,5vw,72px)] sm:pt-10">
+        <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-[clamp(20px,2.6vw,36px)]">
+          {/* Фильтры старого каталога: белая карточка 1.5px, radius 32, sticky. */}
+          <aside className="lg:sticky lg:top-[92px] lg:max-h-[calc(100dvh-108px)] lg:self-start lg:overflow-y-auto lg:overscroll-contain">
+            <Card className="grid gap-5 rounded-xl p-[22px] pb-[18px]">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="flex items-center gap-2 text-[21px] font-extrabold tracking-tight text-ink">
+                  <SlidersHorizontal className="size-[18px] text-accent-dark" aria-hidden />
                   Фильтры
                 </h2>
                 {chips.length > 0 ? (
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="text-xs font-semibold text-brand-700 transition-colors hover:text-brand-800 hover:underline"
+                    className="min-h-11 text-[15px] font-bold text-accent-dark underline decoration-2 underline-offset-4 transition-colors hover:text-accent-deeper"
                   >
                     Сбросить
                   </button>
                 ) : null}
               </div>
 
-              <div className="mt-4 flex flex-col gap-5">
-                <div>
-                  <Label htmlFor="numbers-search" className="mb-2 block">
-                    Поиск по цифрам
-                  </Label>
-                  <div className="relative">
-                    <Search
-                      className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-muted"
-                      aria-hidden
-                    />
-                    <Input
-                      id="numbers-search"
-                      value={query}
-                      onChange={(event) => setQuery(normalizeDigits(event.target.value))}
-                      placeholder="Например, 777"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      className="pl-10"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <Label className="mb-2 block">Категория</Label>
-                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="Категория номера">
-                    {NUMBER_CATEGORY_FILTERS.map((item) => (
-                      <button
-                        key={item.value}
-                        type="button"
-                        onClick={() => setCategory(item.value)}
-                        aria-pressed={category === item.value}
-                        className={cn(
-                          'inline-flex h-11 items-center rounded-pill border px-3.5 text-sm font-semibold transition-colors',
-                          category === item.value
-                            ? 'border-brand-500 bg-brand-500 text-white shadow-soft'
-                            : 'border-line-strong bg-surface text-ink-soft hover:border-brand-300 hover:bg-brand-50',
-                        )}
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <Label className="mb-2 block">Формат получения</Label>
-                  <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Формат получения">
-                    {FORMAT_FILTERS.map((item) => (
-                      <button
-                        key={item}
-                        type="button"
-                        onClick={() => setFormat(item)}
-                        aria-pressed={format === item}
-                        className={cn(
-                          'inline-flex h-11 items-center justify-center rounded-xl border px-2 text-xs font-semibold transition-colors',
-                          format === item
-                            ? 'border-brand-500 bg-brand-500 text-white shadow-soft'
-                            : 'border-line-strong bg-surface text-ink-soft hover:border-brand-300 hover:bg-brand-50',
-                        )}
-                      >
-                        {FORMAT_FILTER_LABELS[item]}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <Label htmlFor="numbers-price">Цена</Label>
-                    <span className="text-[11px] font-semibold text-ink-soft tabular-nums">
-                      {formatPrice(priceRange[0])} — {formatPrice(priceRange[1])}
-                    </span>
-                  </div>
-                  <Slider
-                    id="numbers-price"
-                    className="mt-3"
-                    min={PRICE_MIN}
-                    max={PRICE_MAX}
-                    step={100}
-                    value={priceRange}
-                    onValueChange={(value) => {
-                      setPriceRange([value[0] ?? PRICE_MIN, value[1] ?? PRICE_MAX]);
-                    }}
-                    aria-label="Диапазон цены номера"
+              <div className="grid gap-2.5">
+                <Label htmlFor="numbers-search">Поиск по цифрам</Label>
+                <div className="relative">
+                  <Search
+                    className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-ink-muted"
+                    aria-hidden
+                  />
+                  <Input
+                    id="numbers-search"
+                    value={query}
+                    onChange={(event) => setQuery(normalizeDigits(event.target.value))}
+                    placeholder="Например, 777"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    className="pl-11"
                   />
                 </div>
+              </div>
 
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-canvas/50 px-3.5 py-2.5">
-                  <Label htmlFor="discount-only" className="cursor-pointer">
-                    Только со скидкой
-                  </Label>
-                  <Switch
-                    id="discount-only"
-                    checked={discountOnly}
-                    onCheckedChange={setDiscountOnly}
-                  />
+              <div className="grid gap-2.5">
+                <Label>Категория</Label>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Категория номера">
+                  {NUMBER_CATEGORY_FILTERS.map((item) => (
+                    <button
+                      key={item.value}
+                      type="button"
+                      onClick={() => setCategory(item.value)}
+                      aria-pressed={category === item.value}
+                      className={cn(
+                        'inline-flex min-h-11 items-center rounded-pill border-2 px-3.5 text-[15px] font-bold transition-[border-color,background-color,color] duration-160',
+                        category === item.value
+                          ? 'border-ink bg-ink text-mint-ink'
+                          : 'border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-ink',
+                      )}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
                 </div>
+              </div>
+
+              <div className="grid gap-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="numbers-price">Цена</Label>
+                  <span className="rounded-pill bg-accent-tint px-2.5 py-1 text-[15.5px] font-extrabold text-accent-dark tabular-nums">
+                    {formatPrice(priceRange[0])} — {formatPrice(priceRange[1])}
+                  </span>
+                </div>
+                <Slider
+                  id="numbers-price"
+                  className="mt-1"
+                  min={PRICE_MIN}
+                  max={PRICE_MAX}
+                  step={100}
+                  value={priceRange}
+                  onValueChange={(value) => {
+                    setPriceRange([value[0] ?? PRICE_MIN, value[1] ?? PRICE_MAX]);
+                  }}
+                  aria-label="Диапазон цены номера"
+                />
+              </div>
+
+              <div className="flex min-h-14 items-center justify-between gap-3 rounded-md border-[1.5px] border-line bg-canvas-alt px-3.5 py-2.5">
+                <Label htmlFor="discount-only" className="cursor-pointer">
+                  Только со скидкой
+                </Label>
+                <Switch
+                  id="discount-only"
+                  checked={discountOnly}
+                  onCheckedChange={setDiscountOnly}
+                />
               </div>
             </Card>
           </aside>
 
           <div className="min-w-0">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm font-semibold text-ink">
-                Найдено{' '}
-                <span className="tabular-nums">{filtered.length}</span>{' '}
+            <div className="mb-[18px] flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
+              <p className="text-[16.5px] font-bold text-ink-soft">
+                Найдено <b className="font-bold text-ink tabular-nums">{filtered.length}</b>{' '}
                 {pluralizeRu(filtered.length, ['номер', 'номера', 'номеров'])}
               </p>
-              <div className="flex items-center gap-2">
+              <div className="flex w-full items-center gap-2 sm:w-auto">
                 <Label htmlFor="numbers-sort" className="sr-only">
                   Сортировка
                 </Label>
@@ -299,7 +264,7 @@ export default function NumbersPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {(Object.keys(NUMBER_SORT_LABELS) as NumberSort[]).map((value) => (
+                    {NUMBER_SORT_OPTIONS.map((value) => (
                       <SelectItem key={value} value={value}>
                         {NUMBER_SORT_LABELS[value]}
                       </SelectItem>
@@ -310,16 +275,33 @@ export default function NumbersPage() {
             </div>
 
             {chips.length > 0 ? (
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mb-4 flex flex-wrap gap-2">
                 {chips.map((chip) => (
                   <FilterChip key={chip.key} label={chip.label} onRemove={chip.onRemove} />
                 ))}
               </div>
             ) : null}
 
-            {visible.length > 0 ? (
+            {isError ? (
+              <ServerUnavailable
+                className="mt-4"
+                message={errorMessage ?? 'Не удалось загрузить каталог номеров.'}
+                onRetry={refetch}
+                isRetrying={isFetching}
+              />
+            ) : isLoading ? (
+              <div
+                className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3"
+                aria-busy="true"
+                aria-label="Загрузка номеров"
+              >
+                {Array.from({ length: 6 }, (_, index) => (
+                  <Skeleton key={index} className="h-[190px] w-full rounded-lg" />
+                ))}
+              </div>
+            ) : visible.length > 0 ? (
               <>
-                <StaggerList className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <StaggerList className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
                   {visible.map((number) => (
                     <NumberCard
                       key={number.id}
@@ -332,14 +314,14 @@ export default function NumbersPage() {
                 {filtered.length > visible.length ? (
                   <div className="mt-8 flex flex-col items-center gap-2">
                     <Button
-                      variant="outline"
+                      variant="ghost"
                       size="lg"
                       onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
                     >
                       Показать ещё
-                      <ChevronDown className="size-4" aria-hidden />
+                      <ChevronDown className="size-[18px]" aria-hidden />
                     </Button>
-                    <p className="text-xs text-ink-muted tabular-nums">
+                    <p className="text-[13.5px] font-semibold text-ink-muted tabular-nums">
                       Показано {visible.length} из {filtered.length}
                     </p>
                   </div>
@@ -353,7 +335,7 @@ export default function NumbersPage() {
                 description="Попробуйте изменить цифры или сбросить фильтры — в каталоге есть красивые, зеркальные и простые номера."
                 action={
                   <Button onClick={resetFilters}>
-                    <RotateCcw className="size-4" aria-hidden />
+                    <RotateCcw className="size-[18px]" aria-hidden />
                     Сбросить фильтры
                   </Button>
                 }
@@ -363,7 +345,7 @@ export default function NumbersPage() {
         </div>
       </Section>
 
-      <Section className="pt-4">
+      <Section className="pt-0">
         <CtaBanner
           title="Номер выбран — остался тариф"
           description="Подберём тариф МегаФона за три вопроса или покажем всю линейку с пакетами и ценами."

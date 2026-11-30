@@ -83,7 +83,7 @@ export function DigitsHighlight({
         <mark
           key={`mark-${cursor}`}
           className={cn(
-            'rounded-[4px] bg-brand-200/80 px-[1px] text-brand-900',
+            'rounded-[5px] bg-accent-tint px-[1px] text-accent-deeper',
             markClassName,
           )}
         >

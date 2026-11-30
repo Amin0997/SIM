@@ -2,19 +2,23 @@
  * Доменные типы MegaTon.
  *
  * Единственный оператор в системе — МегаФон, поэтому отдельного поля `operator`
- * в PhoneNumber / Tariff нет. Формат получения SIM: eSIM или выдача в салоне.
+ * в PhoneNumber / Tariff нет.
+ *
+ * ВАЖНО (требование заказчика): поля `format` у PhoneNumber и `formats` у Tariff
+ * удалены — любой номер и любой тариф доступен и как eSIM, и в салоне. Способ
+ * получения выбирает покупатель при оформлении заказа (DeliveryMethod).
  */
 
 export type NumberCategory = 'красивые' | 'зеркальные' | 'простые';
 
-export type SimFormat = 'eSIM' | 'салон';
+export const NUMBER_CATEGORIES: readonly NumberCategory[] = ['красивые', 'зеркальные', 'простые'];
 
 export interface PhoneNumber {
   /** Стабильный строковый id, например 'megafon-9999999'. */
   id: string;
-  /** Человекочитаемый номер: '+7 999 777-77-77'. */
+  /** Человекочитаемый номер: '+7 925 999-99-99'. */
   number: string;
-  /** 10 цифр без кода страны: '9997777777'. */
+  /** 10 цифр без кода страны: '9259999999'. */
   digits: string;
   /** Последние 4 цифры номера. */
   suffix: string;
@@ -24,7 +28,6 @@ export interface PhoneNumber {
   discountPercent: number;
   /** Ручная цена: если задана, перекрывает basePrice и скидку. */
   manualPrice: number | null;
-  format: SimFormat;
   category: NumberCategory;
   tags: string[];
   description?: string;
@@ -54,12 +57,20 @@ export interface Tariff {
   oldPrice: number | null;
   description: string;
   packages: TariffPackage[];
-  formats: SimFormat[];
+  /** Бейдж «хит». Это только метка на карточке, сортировки по популярности нет. */
   popular: boolean;
   active: boolean;
   /** ISO-строка. */
   createdAt: string;
 }
+
+/**
+ * Способ получения заказа: eSIM удалённо или физическая SIM в салоне.
+ * Не зависит от товара — подходит к любому номеру и тарифу.
+ */
+export type DeliveryMethod = 'eSIM' | 'салон';
+
+export const DELIVERY_METHODS: readonly DeliveryMethod[] = ['eSIM', 'салон'];
 
 export type CartItemKind = 'number' | 'tariff';
 
@@ -70,9 +81,6 @@ export interface CartItem {
   qty: number;
 }
 
-/** Способ получения: eSIM удалённо или физическая SIM в салоне. */
-export type DeliveryMethod = SimFormat;
-
 export interface CustomerInfo {
   name: string;
   phone: string;
@@ -81,20 +89,37 @@ export interface CustomerInfo {
   city: string;
 }
 
+/**
+ * Позиция заказа: снимок на момент оформления. Название и цены фиксирует
+ * сервер по актуальному каталогу — клиент их не присылает.
+ */
+export interface OrderItem extends CartItem {
+  /** '+7 925 777-77-77' или 'МегаФон Оптимум'. */
+  title: string;
+  /** Цена за единицу на момент оформления, ₽. */
+  unitPrice: number;
+  /** unitPrice * qty, ₽. */
+  lineTotal: number;
+}
+
 export interface Order {
   id: string;
   createdAt: string;
   /** Снимок позиций на момент оформления. */
-  items: CartItem[];
+  items: OrderItem[];
   /** Итоговая сумма, ₽. */
   total: number;
   customer: CustomerInfo;
 }
 
-export interface SessionState {
-  isAuthenticated: boolean;
-  /** Демо-пароль администратора (по умолчанию 'admin'). */
-  password: string;
+/** Администратор: имя учётной записи в системе одно. */
+export interface AdminProfile {
+  /** Всегда 'admin'. */
+  username: 'admin';
+  /** ISO-строка; null — пароль ещё не меняли. */
+  passwordUpdatedAt: string | null;
+  /** ISO-строка окончания сессии. */
+  expiresAt: string;
 }
 
 /** Заголовок и описание раздела для плейсхолдеров страниц. */

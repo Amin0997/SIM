@@ -67,10 +67,17 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
-/** '+7 999 777-77-77' -> '9997777777'. */
+/**
+ * '+7 999 777-77-77' -> '9997777777' (10 цифр без кода страны).
+ * Код страны (7 или 8) отбрасывается, только если цифр 11 — иначе номер
+ * считается недозаполненным и возвращается как есть.
+ */
 export function digitsFromPhone(number: string): string {
   const digits = number.replace(/\D/g, '');
-  return digits.length > 10 ? digits.slice(-10) : digits;
+  if (digits.length === 11 && (digits.startsWith('7') || digits.startsWith('8'))) {
+    return digits.slice(1);
+  }
+  return digits;
 }
 
 /** '9997777777' -> '+7 999 777-77-77'. Возвращает исходную строку, если цифр не 10. */
@@ -110,7 +117,3 @@ export const CATEGORY_LABELS: Record<PhoneNumber['category'], string> = {
   простые: 'Простые',
 };
 
-export const FORMAT_LABELS: Record<PhoneNumber['format'], string> = {
-  eSIM: 'eSIM',
-  салон: 'В салоне',
-};
