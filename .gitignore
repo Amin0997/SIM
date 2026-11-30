@@ -1,0 +1,35 @@
+# Node
+node_modules/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Build
+dist/
+dist-ssr/
+*.local
+
+# Vite
+.vite/
+app/.vite/
+
+# Tests
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Temp / local
+*.log
+screenshots/tmp/
+
+# TS build info
+*.tsbuildinfo
+
