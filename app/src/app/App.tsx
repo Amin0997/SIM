@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppToaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { ConfigNotice } from '@/components/common/ConfigNotice';
 import { PageLoader } from '@/components/common/PageLoader';
 import { ScrollToTop } from '@/components/common/ScrollToTop';
 import { SiteLayout } from '@/layouts/SiteLayout';
@@ -60,6 +61,7 @@ export function App() {
           </Route>
         </Routes>
       </Suspense>
+      <ConfigNotice />
       <AppToaster />
     </TooltipProvider>
   );

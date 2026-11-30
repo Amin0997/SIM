@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui';
 import { useLoginMutation } from '@/api/apiSlice';
+import { IS_SUPABASE_MODE } from '@/api/config';
 import { queryErrorMessage } from '@/api/errors';
 import { useAppDispatch } from '@/app/hooks';
 import { sessionEstablished } from '@/features/session/sessionSlice';
@@ -17,10 +18,14 @@ import { sessionEstablished } from '@/features/session/sessionSlice';
 /**
  * Экран входа в админку.
  *
- * Пароль проверяет сервер (POST /api/auth/login): в ответ приходит подписанный
- * токен, он сохраняется в localStorage (`megaton:token`) и уходит в каждом
- * запросе админки как `Authorization: Bearer`. Неверный пароль — 401 с текстом
- * «Неверный пароль»; выключенный сервер — понятная подсказка запустить бэкенд.
+ * В интерфейсе только пароль — email администратора задаётся окружением:
+ *  - REST (`VITE_SUPABASE_*` не заданы): пароль проверяет сервер
+ *    (POST /api/auth/login), в ответ приходит подписанный токен, он сохраняется
+ *    в localStorage (`megaton:token`) и уходит в запросах как `Authorization: Bearer`;
+ *  - Supabase: `signInWithPassword` с email из `VITE_ADMIN_EMAIL`
+ *    (по умолчанию admin@megaton.local), сессию persит supabase-js.
+ * Неверный пароль — 401 с текстом «Неверный пароль»; выключенный REST-сервер —
+ * понятная подсказка запустить бэкенд.
  */
 interface AdminLoginPageProps {
   /** Причина, по которой пользователь оказался здесь (сессия истекла). */
@@ -94,7 +99,9 @@ export function AdminLoginPage({ notice = null, onNoticeShown }: AdminLoginPageP
             </Badge>
             <h1 className="text-2xl font-extrabold tracking-tight text-ink">Вход в админ-панель</h1>
             <p className="text-sm leading-relaxed text-ink-muted">
-              Управление номерами, тарифами и заказами. Нужен запущенный бэкенд MegaTon API.
+              {IS_SUPABASE_MODE
+                ? 'Управление номерами, тарифами и заказами. Вход по паролю администратора.'
+                : 'Управление номерами, тарифами и заказами. Нужен запущенный бэкенд MegaTon API.'}
             </p>
           </div>
 
@@ -160,7 +167,7 @@ export function AdminLoginPage({ notice = null, onNoticeShown }: AdminLoginPageP
                   {error}
                 </p>
               ) : null}
-              {isNetworkFailure ? (
+              {isNetworkFailure && !IS_SUPABASE_MODE ? (
                 <p className="flex items-start gap-1.5 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
                   <WifiOff className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                   Запустите API: <code className="font-mono">cd server &amp;&amp; npm run dev</code>
@@ -173,25 +180,29 @@ export function AdminLoginPage({ notice = null, onNoticeShown }: AdminLoginPageP
               {isSubmitting ? 'Проверяем…' : 'Войти'}
             </Button>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-canvas/70 px-3 py-2.5">
-              <p className="text-xs text-ink-muted">
-                Демо-пароль:{' '}
-                <code className="rounded bg-surface px-1.5 py-0.5 font-mono text-xs font-semibold text-brand-800">
-                  admin
-                </code>
-              </p>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setPassword('admin');
-                  setError('');
-                }}
-              >
-                Подставить
-              </Button>
-            </div>
+            {/* Демо-пароль — только для локального REST-режима: в проде пароль
+                администратора Supabase задаётся при создании учётной записи. */}
+            {!IS_SUPABASE_MODE ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-canvas/70 px-3 py-2.5">
+                <p className="text-xs text-ink-muted">
+                  Демо-пароль:{' '}
+                  <code className="rounded bg-surface px-1.5 py-0.5 font-mono text-xs font-semibold text-brand-800">
+                    admin
+                  </code>
+                </p>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setPassword('admin');
+                    setError('');
+                  }}
+                >
+                  Подставить
+                </Button>
+              </div>
+            ) : null}
           </form>
         </Card>
 

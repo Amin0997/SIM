@@ -1,0 +1,66 @@
+# ============================================================================
+# MegaTon — конфигурация Supabase-проекта (Supabase CLI v3.x)
+# Документация: https://supabase.com/docs/guides/local-development/cli/config
+#
+# Проект облачный (Supabase Cloud). Локальный Docker-стек не используется,
+# поэтому здесь только минимальный набор секций, нужный CLI для команд
+# `supabase login` / `supabase link` / `supabase db push --remote`.
+#
+# СЕКРЕТОВ ЗДЕСЬ НЕТ: access token и пароль БД CLI запрашивает/хранит сам.
+# Не коммитьте в репозиторий service_role key, DB password и JWT-секреты.
+# ============================================================================
+
+# Идентификатор проекта. На удалённый проект не влияет (он задаётся project-ref
+# при `supabase link`), но обязателен для CLI и различает локальные проекты.
+project_id = "megaton"
+
+# ---------------------------------------------------------------------------
+# Data API (PostgREST)
+# ---------------------------------------------------------------------------
+[api]
+enabled = true
+port = 54321
+# Схемы, которые публикуются в REST/GraphQL API.
+schemas = ["public", "graphql_public"]
+# Дополнительные схемы в search_path каждого запроса.
+extra_search_path = ["public", "extensions"]
+# Максимальное число строк в ответе (защита от случайных тяжёлых запросов).
+max_rows = 1000
+
+# ---------------------------------------------------------------------------
+# База данных
+# ---------------------------------------------------------------------------
+[db]
+port = 54322
+shadow_port = 54320
+# Версия Postgres удалённого проекта. Новые проекты Supabase Cloud — Postgres 17.
+# Если проект создан на Postgres 15, поставьте 15: миграции совместимы с 15+.
+major_version = 17
+
+[db.migrations]
+enabled = true
+
+[db.seed]
+# Применяется при `supabase db reset` (локально) и при
+# `supabase db push --remote --include-seed` (первый деплой).
+enabled = true
+sql_paths = ["./seed.sql"]
+
+# ---------------------------------------------------------------------------
+# Auth
+# ---------------------------------------------------------------------------
+[auth]
+enabled = true
+# URL сайта: используется Supabase Auth для redirect-ссылок. Для production
+# замените на адрес GitHub Pages (подробности в README).
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173"]
+jwt_expiry = 3600
+# Публичная регистрация не нужна: единственный пользователь — админ, которого
+# создаёт владелец проекта в Dashboard. Дополнительно отключите signups в
+# Dashboard → Authentication → Sign In / Providers (см. README).
+enable_signup = false
+
+[auth.email]
+# E-mail админа создаётся вручную и сразу подтверждённым — письма не нужны.
+enable_confirmations = false

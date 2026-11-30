@@ -8,7 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from '@/components/ui';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { apiSlice, useGetMeQuery, useLogoutMutation } from '@/api/apiSlice';
-import { readToken, writeToken } from '@/api/client';
+import { readSessionToken, writeSessionToken } from '@/api/session';
 import {
   selectSessionNotice,
   selectSessionStatus,
@@ -24,9 +24,10 @@ import { AdminLoginPage } from '@/pages/admin/AdminLoginPage';
 /**
  * Корень админки.
  *
- *  - нет токена → экран входа;
- *  - токен есть, но не проверен (`restoring`) → проверяем GET /api/auth/me,
- *    чтобы пережить перезагрузку страницы;
+ *  - нет сессии → экран входа;
+ *  - сессия есть, но не проверена (`restoring`) → проверяем через me()
+ *    (GET /api/auth/me в REST, Supabase Auth + is_admin() в Supabase), чтобы
+ *    пережить перезагрузку страницы;
  *  - сессия валидна → лэйаут (сайдбар на desktop, нижние табы на mobile).
  */
 export default function AdminPage() {
@@ -49,7 +50,7 @@ export default function AdminPage() {
   useEffect(() => {
     if (status !== 'restoring') return;
     if (!me.isSuccess && !me.isError) return;
-    const token = readToken();
+    const token = readSessionToken();
     if (me.isSuccess && token) {
       dispatch(sessionEstablished({ token, expiresAt: me.data?.expiresAt ?? null }));
       return;
@@ -115,7 +116,7 @@ function AdminLayout() {
       // Токен мог уже истечь — выходим в любом случае.
     }
     dispatch(sessionCleared());
-    writeToken(null);
+    writeSessionToken(null);
     dispatch(apiSlice.util.resetApiState());
     navigate('/admin', { replace: true });
     toast.success('Вы вышли из админ-панели');

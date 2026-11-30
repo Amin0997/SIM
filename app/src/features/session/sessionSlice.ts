@@ -1,18 +1,21 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import { readToken, writeToken } from '@/api/client';
+import { readSessionToken, writeSessionToken } from '@/api/session';
 import type { RootState } from '@/app/store';
 
 /**
  * Сессия администратора.
  *
- * Источник истины — подписанный токен на сервере: он лежит в localStorage под
- * ключом `megaton:token`, каждый запрос админки идёт с `Authorization: Bearer`.
- * Состояние — только проекция токена для UI (какое дерево рисовать, когда
- * показывать «восстановление сессии»).
+ * Источник истины зависит от режима (см. `api/session.ts`):
+ *  - REST — подписанный токен сервера в localStorage (`megaton:token`), каждый
+ *    запрос админки идёт с `Authorization: Bearer`;
+ *  - Supabase — сессия Supabase Auth (её persит supabase-js), а здесь хранится
+ *    только маркер, чтобы после перезагрузки показать «восстановление сессии».
+ * Состояние — только проекция для UI (какое дерево рисовать, когда показывать
+ * «восстановление сессии»).
  *
- *  - `'restoring'` — амнезия после перезагрузки: токен есть, ждём /api/auth/me;
- *  - `'authenticated'` — токен валиден;
- *  - `'anonymous'` — токена нет.
+ *  - `'restoring'` — амнезия после перезагрузки: сессия есть, ждём me();
+ *  - `'authenticated'` — сессия валидна;
+ *  - `'anonymous'` — сессии нет.
  */
 export type SessionStatus = 'restoring' | 'authenticated' | 'anonymous';
 
@@ -27,13 +30,13 @@ export interface SessionState {
 }
 
 function initialStatus(): SessionStatus {
-  if (readToken()) return 'restoring';
+  if (readSessionToken()) return 'restoring';
   return 'anonymous';
 }
 
 const initialState: SessionState = {
   status: initialStatus(),
-  token: readToken(),
+  token: readSessionToken(),
   expiresAt: null,
   notice: null,
 };
@@ -48,21 +51,21 @@ export const sessionSlice = createSlice({
       action: PayloadAction<{ token: string; expiresAt?: string | null }>,
     ) {
       const { token, expiresAt } = action.payload;
-      writeToken(token);
+      writeSessionToken(token);
       state.token = token;
       state.status = 'authenticated';
       state.expiresAt = expiresAt ?? null;
       state.notice = null;
     },
-    /** Лог или истечение сессии: токен стирается. */
+    /** Лог или истечение сессии: токен/маркер стирается. */
     sessionCleared(state, action: PayloadAction<string | undefined>) {
-      writeToken(null);
+      writeSessionToken(null);
       state.token = null;
       state.status = 'anonymous';
       state.expiresAt = null;
       state.notice = action.payload ?? null;
     },
-    /** Токен есть, но ещё не проверяли его через /api/auth/me. */
+    /** Сессия есть, но ещё не проверяли её через me(). */
     sessionRestoring(state) {
       if (!state.token) return;
       state.status = 'restoring';

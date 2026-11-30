@@ -8,8 +8,34 @@
       name="description"
       content="MegaTon sim — номера МегаФона: eSIM за 5 минут или SIM-карта в салоне. Выберите номер по последним цифрам и подключите тариф."
     />
-    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%logo.svg" />
     <title>MegaTon sim — номера МегаФона: eSIM за 5 минут или SIM в салоне</title>
+    <script>
+      /*
+       * GitHub Pages SPA fallback (парный скрипт к сгенерированному 404.html).
+       *
+       * Для прямых ссылок вида /SIM/numbers GitHub Pages отдаёт 404.html, который
+       * перенаправляет на /SIM/?/numbers (сохраняя query и hash). Здесь до старта
+       * React возвращаем адресную строку в исходный вид, чтобы BrowserRouter с
+       * basename=«/SIM» увидел правильный маршрут. В локальном деве условие
+       * `search[1] !== '/'` не срабатывает — скрипт ничего не делает.
+       */
+      (function (location) {
+        if (location.search.charAt(1) !== '/') return;
+        var decoded = location.search
+          .slice(1)
+          .split('&')
+          .map(function (part) {
+            return part.replace(/~and~/g, '&');
+          })
+          .join('?');
+        window.history.replaceState(
+          null,
+          '',
+          location.pathname.slice(0, -1) + decoded + location.hash,
+        );
+      })(window.location);
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,22 +1,24 @@
 /**
  * RTK Query: единственный источник каталожных данных, заказов и сессии админа.
  *
- * Номера/тарифы и заказы живут на сервере (JSON-хранилище), поэтому клиент
- * только читает и мутирует через API, а инвалидация тегов обновляет кэш.
- * Никакого localStorage-персиста домена: корзина и UI остаются в RTK-слайсах.
+ * Транспорт вынесен в `src/api/dataSource/` — там две реализации одного
+ * интерфейса (REST `../server` для локальной разработки и Supabase для прода).
+ * Сам apiSlice от режима не зависит: endpoints вызывают методы `dataSource` через
+ * `queryFn`, кэш/теги/хуки остались прежними, поэтому UI, корзина, оформление,
+ * админка и e2e не меняются.
  *
- * Если сервер не отвечает, запрос возвращает ошибку со `status: 'CUSTOM_ERROR'`
- * и понятным текстом — экраны показывают error state и кнопку «Повторить».
+ * Ошибки слоя данных (`ApiError`) превращаются в `FetchBaseQueryError` с той же
+ * формой, что раньше отдавал fetchBaseQuery (`{ status, data: { error } }` или
+ * `CUSTOM_ERROR` для сети), — все экраны ошибок и middleware сессии работают как
+ * прежде.
  */
 
-import {
-  createApi,
-  fetchBaseQuery,
-  type BaseQueryFn,
-  type FetchArgs,
-  type FetchBaseQueryError,
-} from '@reduxjs/toolkit/query/react';
-import { API_BASE, NETWORK_ERROR_MESSAGE, readToken } from '@/api/client';
+import { createApi } from '@reduxjs/toolkit/query/react';
+import { fakeBaseQuery, type QueryReturnValue } from '@reduxjs/toolkit/query';
+import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';
+import { isApiError } from '@/api/client';
+import { dataSource } from '@/api/dataSource';
+import type { ApiErrorBody } from '@/api/types';
 import type {
   ApiNumber,
   ApiOrder,
@@ -24,7 +26,6 @@ import type {
   ChangePasswordRequest,
   ChangePasswordResponse,
   CreateOrderRequest,
-  ListResponse,
   LoginRequest,
   LoginResponse,
   MeResponse,
@@ -38,49 +39,7 @@ import type {
 
 export type { FetchBaseQueryError };
 
-const NETWORK_ERROR: FetchBaseQueryError = {
-  status: 'CUSTOM_ERROR',
-  error: NETWORK_ERROR_MESSAGE,
-};
-
-const rawBaseQuery = fetchBaseQuery({
-  baseUrl: API_BASE,
-  prepareHeaders: (headers) => {
-    const token = readToken();
-    if (token) headers.set('Authorization', `Bearer ${token}`);
-    return headers;
-  },
-});
-
-/**
- * Обёртка: сетевой сбой fetchBaseQuery («fetch() отклонился», таймаут, ответ без
- * статуса) превращаем в одну понятную ошибку «сервер недоступен».
- */
-const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> = async (
-  args,
-  api,
-  extraOptions,
-) => {
-  try {
-    const result = await rawBaseQuery(args, api, extraOptions);
-    const error = result.error;
-    if (error) {
-      if (error.status === 'FETCH_ERROR') return { error: NETWORK_ERROR };
-      if (error.status === 'TIMEOUT_ERROR') return { error: NETWORK_ERROR };
-      // originalStatus 0 — запрос не дошёл до нашего API (Vite-прокси не смог
-      // открыть соединение к серверу), а не реальная ошибка разбора JSON.
-      if (error.status === 'PARSING_ERROR' && error.originalStatus === 0) {
-        return { error: NETWORK_ERROR };
-      }
-    }
-    return result;
-  } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') throw error;
-    return { error: NETWORK_ERROR };
-  }
-};
-
-/** Параметры GET /api/numbers. */
+/** Параметры GET /api/numbers (и таблицы numbers в Supabase). */
 export interface NumbersQuery {
   /** true — только активные (витрина), false — только скрытые, не задано — все (админка). */
   active?: boolean;
@@ -91,46 +50,88 @@ export interface TariffsQuery {
   active?: boolean;
 }
 
+/**
+ * Ошибка слоя данных → формат ошибки RTK Query.
+ *
+ * Числовой `status` (400/401/403/404/409/5xx) несут `data.error` с `message` и
+ * `details`, поэтому `queryErrorMessage`/`queryFieldError` разбирают его как
+ * раньше. Сетевой сбой (`ApiError.status === 0`) отдаём как `CUSTOM_ERROR` с
+ * понятным текстом — на нём построены подсказка «Запустите API» и error state.
+ */
+function toFetchBaseQueryError(error: unknown): FetchBaseQueryError {
+  if (isApiError(error)) {
+    if (error.status === 0) return { status: 'CUSTOM_ERROR', error: error.message };
+    const body: ApiErrorBody = {
+      error: {
+        code: error.code,
+        message: error.message,
+        ...(error.details ? { details: error.details } : {}),
+      },
+    };
+    return { status: error.status, data: body };
+  }
+  const message = error instanceof Error ? error.message : '';
+  return {
+    status: 'CUSTOM_ERROR',
+    error: message.trim() !== '' ? message : 'Не удалось выполнить запрос',
+  };
+}
+
+/**
+ * Результат queryFn для API с `fakeBaseQuery`: meta-тип у него `{}`.
+ */
+type QueryFnResult<T> = QueryReturnValue<T, FetchBaseQueryError, {} | undefined>;
+
+/**
+ * Выполняет запрос к источнику данных и нормализует ошибку для RTK Query.
+ * Отмену (AbortError) пробрасываем как есть — так же вёл себя fetchBaseQuery.
+ */
+async function runQuery<T>(
+  request: () => Promise<T>,
+  signal?: AbortSignal,
+): Promise<QueryFnResult<T>> {
+  try {
+    return { data: await request() };
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    if (error instanceof DOMException && error.name === 'AbortError') throw error;
+    return { error: toFetchBaseQueryError(error) };
+  }
+}
+
 export const apiSlice = createApi({
   reducerPath: 'api',
-  baseQuery,
+  // Всё ходит через dataSource (queryFn), поэтому baseQuery не используется.
+  baseQuery: fakeBaseQuery<FetchBaseQueryError>(),
   tagTypes: ['Number', 'NumberList', 'Tariff', 'TariffList', 'Order', 'OrderList', 'Session'],
   endpoints: (builder) => ({
     /* ------------------------------ номера ------------------------------ */
     getNumbers: builder.query<ApiNumber[], NumbersQuery | void>({
-      query: (params) => ({
-        url: '/numbers',
-        ...(params?.active === undefined
-          ? {}
-          : { params: { active: params.active ? 'true' : 'false' } }),
-      }),
-      transformResponse: (response: ListResponse<ApiNumber>) => response.items,
+      queryFn: (params, { signal }) =>
+        runQuery(() => dataSource.listNumbers({ active: params?.active }), signal),
       providesTags: (result) => [
         { type: 'NumberList', id: 'LIST' },
         ...(result ?? []).map((item) => ({ type: 'Number' as const, id: item.id })),
       ],
     }),
     getNumber: builder.query<ApiNumber, string>({
-      query: (id) => `/numbers/${encodeURIComponent(id)}`,
+      queryFn: (id, { signal }) => runQuery(() => dataSource.getNumber(id), signal),
       providesTags: (_result, _error, id) => [{ type: 'Number', id }],
     }),
     createNumber: builder.mutation<ApiNumber, NumberInput>({
-      query: (body) => ({ url: '/numbers', method: 'POST', body }),
+      queryFn: (body, { signal }) => runQuery(() => dataSource.createNumber(body), signal),
       invalidatesTags: [{ type: 'NumberList', id: 'LIST' }],
     }),
     updateNumber: builder.mutation<ApiNumber, { id: string; changes: NumberPatch }>({
-      query: ({ id, changes }) => ({
-        url: `/numbers/${encodeURIComponent(id)}`,
-        method: 'PATCH',
-        body: changes,
-      }),
+      queryFn: ({ id, changes }, { signal }) =>
+        runQuery(() => dataSource.updateNumber(id, changes), signal),
       invalidatesTags: (_result, _error, { id }) => [
         { type: 'Number', id },
         { type: 'NumberList', id: 'LIST' },
       ],
     }),
     deleteNumber: builder.mutation<MutationOk, string>({
-      query: (id) => ({ url: `/numbers/${encodeURIComponent(id)}`, method: 'DELETE' }),
+      queryFn: (id, { signal }) => runQuery(() => dataSource.deleteNumber(id), signal),
       invalidatesTags: (_result, _error, id) => [
         { type: 'Number', id },
         { type: 'NumberList', id: 'LIST' },
@@ -140,39 +141,31 @@ export const apiSlice = createApi({
 
     /* ------------------------------ тарифы ------------------------------ */
     getTariffs: builder.query<ApiTariff[], TariffsQuery | void>({
-      query: (params) => ({
-        url: '/tariffs',
-        ...(params?.active === undefined
-          ? {}
-          : { params: { active: params.active ? 'true' : 'false' } }),
-      }),
-      transformResponse: (response: ListResponse<ApiTariff>) => response.items,
+      queryFn: (params, { signal }) =>
+        runQuery(() => dataSource.listTariffs({ active: params?.active }), signal),
       providesTags: (result) => [
         { type: 'TariffList', id: 'LIST' },
         ...(result ?? []).map((item) => ({ type: 'Tariff' as const, id: item.id })),
       ],
     }),
     getTariff: builder.query<ApiTariff, string>({
-      query: (id) => `/tariffs/${encodeURIComponent(id)}`,
+      queryFn: (id, { signal }) => runQuery(() => dataSource.getTariff(id), signal),
       providesTags: (_result, _error, id) => [{ type: 'Tariff', id }],
     }),
     createTariff: builder.mutation<ApiTariff, TariffInput>({
-      query: (body) => ({ url: '/tariffs', method: 'POST', body }),
+      queryFn: (body, { signal }) => runQuery(() => dataSource.createTariff(body), signal),
       invalidatesTags: [{ type: 'TariffList', id: 'LIST' }],
     }),
     updateTariff: builder.mutation<ApiTariff, { id: string; changes: TariffPatch }>({
-      query: ({ id, changes }) => ({
-        url: `/tariffs/${encodeURIComponent(id)}`,
-        method: 'PATCH',
-        body: changes,
-      }),
+      queryFn: ({ id, changes }, { signal }) =>
+        runQuery(() => dataSource.updateTariff(id, changes), signal),
       invalidatesTags: (_result, _error, { id }) => [
         { type: 'Tariff', id },
         { type: 'TariffList', id: 'LIST' },
       ],
     }),
     deleteTariff: builder.mutation<MutationOk, string>({
-      query: (id) => ({ url: `/tariffs/${encodeURIComponent(id)}`, method: 'DELETE' }),
+      queryFn: (id, { signal }) => runQuery(() => dataSource.deleteTariff(id), signal),
       invalidatesTags: (_result, _error, id) => [
         { type: 'Tariff', id },
         { type: 'TariffList', id: 'LIST' },
@@ -188,39 +181,34 @@ export const apiSlice = createApi({
      *  - без параметра / `all` — все (счётчики «Обзора»).
      */
     getOrders: builder.query<ApiOrder[], OrdersQuery | void>({
-      query: (params) => ({
-        url: '/orders',
-        ...(params?.status === undefined || params.status === 'all'
-          ? {}
-          : { params: { status: params.status } }),
-      }),
-      transformResponse: (response: ListResponse<ApiOrder>) => response.items,
+      queryFn: (params, { signal }) =>
+        runQuery(() => dataSource.listOrders(params ?? undefined), signal),
       providesTags: (result) => [
         { type: 'OrderList', id: 'LIST' },
         ...(result ?? []).map((order) => ({ type: 'Order' as const, id: order.id })),
       ],
     }),
-    /** Публичный: сервер считает цены и возвращает готовый заказ. */
+    /** Публичный: бэкенд считает цены и возвращает готовый заказ. */
     createOrder: builder.mutation<ApiOrder, CreateOrderRequest>({
-      query: (body) => ({ url: '/orders', method: 'POST', body }),
+      queryFn: (body, { signal }) => runQuery(() => dataSource.createOrder(body), signal),
       invalidatesTags: [
         { type: 'OrderList', id: 'LIST' },
         { type: 'NumberList', id: 'LIST' },
       ],
     }),
     /**
-     * Завершение заказа: `new` -> `completed` на сервере. После инвалидации
+     * Завершение заказа: `new` -> `completed` на бэкенде. После инвалидации
      * заказ исчезает из «Заказов» и появляется в «Истории».
      */
     completeOrder: builder.mutation<ApiOrder, string>({
-      query: (id) => ({ url: `/orders/${encodeURIComponent(id)}/complete`, method: 'PATCH' }),
+      queryFn: (id, { signal }) => runQuery(() => dataSource.completeOrder(id), signal),
       invalidatesTags: (_result, _error, id) => [
         { type: 'Order', id },
         { type: 'OrderList', id: 'LIST' },
       ],
     }),
     deleteOrder: builder.mutation<MutationOk, string>({
-      query: (id) => ({ url: `/orders/${encodeURIComponent(id)}`, method: 'DELETE' }),
+      queryFn: (id, { signal }) => runQuery(() => dataSource.deleteOrder(id), signal),
       invalidatesTags: (_result, _error, id) => [
         { type: 'Order', id },
         { type: 'OrderList', id: 'LIST' },
@@ -229,24 +217,35 @@ export const apiSlice = createApi({
 
     /* ------------------------------ сессия ------------------------------ */
     login: builder.mutation<LoginResponse, LoginRequest>({
-      query: (body) => ({ url: '/auth/login', method: 'POST', body }),
-      invalidatesTags: ['Session'],
+      queryFn: (body, { signal }) => runQuery(() => dataSource.login(body), signal),
+      invalidatesTags: (_result, error) =>
+        // В Supabase-режиме после входа anon-кэш каталога (только active-строки)
+        // устаревает: админу нужны все строки, включая скрытые. В REST-режиме
+        // ответ и раньше не зависел от авторизации — лишний refetch не нужен.
+        dataSource.mode === 'supabase' && !error
+          ? [
+              'Session',
+              { type: 'NumberList', id: 'LIST' },
+              { type: 'TariffList', id: 'LIST' },
+              { type: 'OrderList', id: 'LIST' },
+            ]
+          : ['Session'],
     }),
-    /** JWT/подписанный токен на сервере не отзывается вручную: клиент стирает его сам. */
+    /** Токен/сессию на бэкенде не отзывают вручную: клиент стирает их сам. */
     logout: builder.mutation<MutationOk, void>({
-      query: () => ({ url: '/auth/logout', method: 'POST', body: {} }),
+      queryFn: (_arg, { signal }) => runQuery(() => dataSource.logout(), signal),
       invalidatesTags: ['Session'],
     }),
     getMe: builder.query<MeResponse, void>({
-      query: () => '/auth/me',
+      queryFn: (_arg, { signal }) => runQuery(() => dataSource.me(), signal),
       providesTags: ['Session'],
     }),
     changePassword: builder.mutation<ChangePasswordResponse, ChangePasswordRequest>({
-      query: (body) => ({ url: '/auth/change-password', method: 'POST', body }),
+      queryFn: (body, { signal }) => runQuery(() => dataSource.changePassword(body), signal),
       invalidatesTags: ['Session'],
     }),
     getHealth: builder.query<{ status: string; [key: string]: unknown }, void>({
-      query: () => '/health',
+      queryFn: (_arg, { signal }) => runQuery(() => dataSource.health(), signal),
     }),
   }),
 });
