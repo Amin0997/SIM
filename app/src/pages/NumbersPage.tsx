@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { NumberCategory, PhoneNumber } from '@/types';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { toast } from '@/components/ui';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -81,6 +82,9 @@ export default function NumbersPage() {
   const [discountOnly, setDiscountOnly] = useState(false);
   const [sort, setSort] = useState<NumberSort>(DEFAULT_NUMBER_SORT);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [newIds, setNewIds] = useState<Set<string>>(() => new Set());
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const newHighlightTimer = useRef<number | null>(null);
   const [selected, setSelected] = useState<PhoneNumber | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
 
@@ -108,6 +112,46 @@ export default function NumbersPage() {
   const hasMore = filtered.length > visible.length;
   const remaining = filtered.length - visible.length;
   const nextPageSize = Math.min(PAGE_SIZE, remaining);
+
+  /*
+   * «Показать ещё»: добавляет следующую страницу, подсвечивает новые карточки,
+   * плавно прокручивает к первой из них и сообщает об этом тостом.
+   * Так пользователь видит, что данные действительно подгрузились.
+   */
+  const showMore = () => {
+    const previousCount = visible.length;
+    const nextCount = Math.min(filtered.length, previousCount + PAGE_SIZE);
+    const added = nextCount - previousCount;
+    if (added <= 0) return;
+
+    setVisibleCount(nextCount);
+    setNewIds(new Set(filtered.slice(previousCount, nextCount).map((item) => item.id)));
+
+    if (newHighlightTimer.current !== null) {
+      window.clearTimeout(newHighlightTimer.current);
+    }
+    newHighlightTimer.current = window.setTimeout(() => setNewIds(new Set()), 1800);
+
+    toast.success(
+      `Показаны ещё ${added} ${pluralizeRu(added, ['номер', 'номера', 'номеров'])}`,
+      { description: `Всего на странице: ${nextCount} из ${filtered.length}` },
+    );
+
+    // Прокрутка к первой новой карточке — после того как React смонтирует их.
+    window.requestAnimationFrame(() => {
+      const cards = listRef.current?.querySelectorAll<HTMLElement>('[role=article]');
+      const target = cards?.[previousCount];
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      target?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+    });
+  };
+
+  useEffect(
+    () => () => {
+      if (newHighlightTimer.current !== null) window.clearTimeout(newHighlightTimer.current);
+    },
+    [],
+  );
 
   const resetFilters = () => {
     setQuery('');
@@ -352,22 +396,26 @@ export default function NumbersPage() {
               </div>
             ) : visible.length > 0 ? (
               <>
-                <StaggerList className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
-                  {visible.map((number) => (
-                    <NumberCard
-                      key={number.id}
-                      number={number}
-                      highlightQuery={query}
-                      onDetails={openDetails}
-                    />
-                  ))}
-                </StaggerList>
+                <div ref={listRef}>
+                  <StaggerList className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+                    {visible.map((number) => (
+                      <NumberCard
+                        key={number.id}
+                        number={number}
+                        highlightQuery={query}
+                        onDetails={openDetails}
+                        className={newIds.has(number.id) ? 'card-added' : undefined}
+                      />
+                    ))}
+                  </StaggerList>
+                </div>
                 {hasMore ? (
                   <div className="mt-8 flex flex-col items-center gap-2">
                     <Button
                       variant="ghost"
                       size="lg"
-                      onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+                      onClick={showMore}
+                      data-testid="show-more-numbers"
                     >
                       Показать ещё
                       <span className="rounded-pill bg-accent-tint px-2 py-0.5 text-[13.5px] font-extrabold text-accent-deeper tabular-nums">

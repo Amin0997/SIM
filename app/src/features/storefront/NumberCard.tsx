@@ -114,7 +114,7 @@ export function NumberCard({
           <Button
             variant="secondary"
             size="sm"
-            className="!min-h-11 min-w-0 flex-1 !gap-1.5 !bg-accent-tint !px-2 !text-[13.5px] !text-accent-deeper !shadow-none"
+            className="!min-h-10 min-w-0 flex-1 !gap-1.5 !bg-accent-tint !px-2 !text-[13.5px] !text-accent-deeper !shadow-none"
             onClick={cart.openCart}
             aria-label={`${number.number} уже в корзине, открыть корзину`}
           >
@@ -125,7 +125,7 @@ export function NumberCard({
           <Button
             variant="primary"
             size="sm"
-            className="!min-h-11 min-w-0 flex-1 !gap-1.5 !px-2 !text-[13.5px] !shadow-[0_3px_0_var(--btn-under),0_8px_16px_-12px_rgba(0,122,61,0.55)]"
+            className="!min-h-10 min-w-0 flex-1 !gap-1.5 !px-2 !text-[14px] !shadow-[0_3px_0_var(--btn-under),0_8px_16px_-12px_rgba(0,122,61,0.55)]"
             onClick={() => cart.addNumber(number)}
             aria-label={`Добавить номер ${number.number} в корзину`}
           >
@@ -137,11 +137,10 @@ export function NumberCard({
           <button
             type="button"
             onClick={() => onDetails(number)}
-            className="group/info inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-pill px-2 text-[13.5px] font-bold text-secondary transition-colors hover:bg-secondary-tint hover:text-[#5B2179]"
+            className="group/info inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-pill px-2 text-[10px] font-normal text-secondary transition-colors hover:bg-secondary-tint hover:text-[#5B2179]"
             aria-label={`Подробнее о номере ${number.number}`}
           >
             <Info className="size-4" aria-hidden />
-            <span className="max-[430px]:sr-only">Подробнее</span>
           </button>
         ) : null}
       </div>

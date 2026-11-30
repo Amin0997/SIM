@@ -58,11 +58,10 @@ interface StaggerListProps {
   children: ReactNode;
   className?: string;
   itemClassName?: string;
-  once?: boolean;
 }
 
 /** Сетка/список с каскадным появлением элементов (короткие сдвиги, 180 мс). */
-export function StaggerList({ children, className, itemClassName, once = true }: StaggerListProps) {
+export function StaggerList({ children, className, itemClassName }: StaggerListProps) {
   const reduce = useReducedMotion();
   const items = Children.toArray(children);
 
@@ -82,8 +81,7 @@ export function StaggerList({ children, className, itemClassName, once = true }:
     <motion.div
       className={cn(className)}
       initial="hidden"
-      whileInView="show"
-      viewport={{ once, amount: 0.05, margin: '0px 0px -40px 0px' }}
+      animate="show"
       variants={containerVariants}
     >
       {items.map((child, index) => (

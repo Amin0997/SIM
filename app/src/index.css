@@ -428,6 +428,32 @@ body {
       will-change: auto;
     }
   }
+
+  /* Подсветка карточек, подгруженных кнопкой «Показать ещё». */
+  .card-added {
+    animation: card-added-flash 1600ms ease-out 1;
+  }
+
+  @keyframes card-added-flash {
+    0% {
+      border-color: var(--color-accent);
+      box-shadow: 0 0 0 0 rgba(0, 185, 86, 0.45);
+    }
+    35% {
+      border-color: var(--color-accent);
+      box-shadow: 0 0 0 6px rgba(0, 185, 86, 0.18);
+    }
+    100% {
+      box-shadow: 0 0 0 0 rgba(0, 185, 86, 0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card-added {
+      animation: none;
+      border-color: var(--color-accent);
+    }
+  }
 }
 
 /* Текстовые ссылки-кнопки старого сайта. */
