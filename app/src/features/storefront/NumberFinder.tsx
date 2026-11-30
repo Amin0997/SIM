@@ -145,6 +145,11 @@ export function NumberFinder() {
               <div className="grid gap-[clamp(16px,2.4vw,32px)] rounded-lg border-[1.5px] border-line bg-surface-2 p-[clamp(14px,2vw,22px)] lg:grid-cols-[1.02fr_0.98fr]">
                 <div className="flex min-w-0 flex-col gap-2">
                   <p className="text-[15px] font-extrabold text-ink">Последние 4 цифры</p>
+                  {/*
+                   * «Сбросить» — справа от OTP-ячеек в той же строке (просьба заказчика).
+                   * Кнопка всегда занимает место (невидима без активного подбора), чтобы
+                   * ширины ячеек не прыгали при вводе первой цифры.
+                   */}
                   <div className="flex items-center gap-1.5 sm:gap-2">
                     {otp.map((digit, index) => (
                       <input
@@ -161,14 +166,31 @@ export function NumberFinder() {
                         maxLength={4}
                         aria-label={`Цифра ${index + 1} из 4`}
                         className={cn(
-                          'h-[54px] w-full max-w-[64px] rounded-[13px] border-2 bg-surface text-center text-[23px] font-extrabold tabular-nums text-ink transition-[border-color,background-color,box-shadow,transform] duration-160 sm:h-[62px] sm:rounded-2xl sm:text-[26px]',
-                          'focus:-translate-y-px focus:border-accent focus:bg-accent-tint focus:outline-none focus:shadow-[0_0_0_4px_rgba(0,185,86,0.14)]',
+                          'h-[50px] w-full min-w-0 flex-1 rounded-[13px] border-2 bg-surface text-center text-[21px] font-extrabold tabular-nums text-ink shadow-none sm:h-[62px] sm:max-w-[64px] sm:rounded-2xl sm:text-[26px]',
+                          'transition-[border-color,background-color,box-shadow,color] duration-200 ease-out',
+                          'focus:border-accent focus:bg-accent-tint focus:outline-none focus:shadow-[0_0_0_4px_rgba(0,185,86,0.14)]',
                           digit
                             ? 'border-accent bg-accent-tint text-accent-deeper'
                             : 'border-line-strong hover:border-[#AFCCBC]',
                         )}
                       />
                     ))}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={reset}
+                      data-testid="finder-reset"
+                      aria-label="Сбросить подбор"
+                      className={cn(
+                        'shrink-0 self-center !min-h-[46px] !w-[46px] !px-0 sm:!min-h-11 sm:!w-auto sm:!px-3.5 sm:!text-[14.5px]',
+                        !hasFilters && 'pointer-events-none invisible',
+                      )}
+                      aria-hidden={!hasFilters || undefined}
+                      tabIndex={hasFilters ? 0 : -1}
+                    >
+                      <RotateCcw className="size-4" aria-hidden />
+                      <span className="hidden sm:inline">Сбросить</span>
+                    </Button>
                   </div>
                   <p className="text-sm leading-snug text-ink-muted">
                     Номер заканчивается на эти цифры
@@ -228,12 +250,6 @@ export function NumberFinder() {
                     {chip}
                   </button>
                 ))}
-                {hasFilters ? (
-                  <Button variant="ghost" size="sm" onClick={reset} className="gap-1.5">
-                    <RotateCcw className="size-4" aria-hidden />
-                    Сбросить
-                  </Button>
-                ) : null}
               </div>
 
               <div className="mt-[clamp(18px,2.4vw,28px)] flex flex-wrap items-center justify-between gap-4">

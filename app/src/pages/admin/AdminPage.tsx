@@ -243,7 +243,7 @@ function AdminLayout() {
         aria-label="Разделы админки"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur lg:hidden"
       >
-        <div className="safe-bottom mx-auto grid max-w-lg grid-cols-5">
+        <div className="safe-bottom mx-auto grid max-w-lg grid-cols-6">
           {ADMIN_NAV.map((item) => (
             <NavLink
               key={item.to}

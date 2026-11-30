@@ -64,6 +64,16 @@ export function toPublicOrder(order: Order): Order {
       lineTotal: item.lineTotal,
     })),
     total: order.total,
-    customer: { ...order.customer },
+    customer: {
+      name: order.customer.name,
+      phone: order.customer.phone,
+      email: order.customer.email,
+      delivery: order.customer.delivery,
+      city: order.customer.city,
+      // Защита от старых записей, просочившихся мимо миграции.
+      preferredContact: order.customer.preferredContact ?? 'call',
+    },
+    status: order.status === 'completed' ? 'completed' : 'new',
+    completedAt: order.completedAt ?? null,
   };
 }

@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import type { ZodType } from 'zod';
-import { DELIVERY_METHODS, NUMBER_CATEGORIES, type PhoneNumber } from '../types.js';
+import {
+  DELIVERY_METHODS,
+  NUMBER_CATEGORIES,
+  PREFERRED_CONTACTS,
+  type PhoneNumber,
+} from '../types.js';
 import { normalizeDigits } from '../lib/pricing.js';
 import { ApiError } from '../lib/errors.js';
 
@@ -256,8 +261,40 @@ export const orderCreateSchema = z.strictObject({
       error: 'Способ получения: eSIM или салон',
     }),
     city: trimmed(1, 80, 'Город'),
+    /**
+     * Предпочитаемый канал связи. Необязателен: дефолт 'call' применяется при
+     * создании заказа (см. routes/orders.ts), а не в схеме — иначе PATCH-схемы
+     * молча навязывали бы дефолт (см. комментарий у numberFieldsSchema).
+     */
+    preferredContact: z
+      .enum(PREFERRED_CONTACTS as unknown as [string, ...string[]], {
+        error: `Способ связи должен быть одним из: ${PREFERRED_CONTACTS.join(', ')}`,
+      })
+      .optional(),
   }),
   items: z.array(orderItemInputSchema).min(1, 'Корзина пуста').max(30, 'Слишком много позиций в заказе'),
+});
+
+/** Фильтр списка заказов админки: новые, завершённые или все. */
+export const ORDER_STATUS_FILTERS = ['new', 'completed', 'all'] as const;
+
+export type OrderStatusFilter = (typeof ORDER_STATUS_FILTERS)[number];
+
+const orderStatusFilterSchema = z.enum(ORDER_STATUS_FILTERS as unknown as [string, ...string[]], {
+  error: `status должен быть одним из: ${ORDER_STATUS_FILTERS.join(', ')}`,
+});
+
+/** Параметры GET /api/orders (админка). */
+export const ordersQuerySchema = z.object({
+  status: orderStatusFilterSchema.optional(),
+  /** Поиск по id заказа, имени, телефону и e-mail покупателя. */
+  q: z.string().trim().max(60, 'q: слишком длинный запрос').optional(),
+  limit: z.coerce
+    .number({ error: 'limit: должно быть числом' })
+    .int('limit: целое число')
+    .positive('limit: должно быть положительным числом')
+    .max(500, 'limit: не больше 500')
+    .optional(),
 });
 
 // ---------------------------------------------------------------------------
@@ -309,3 +346,4 @@ export type TariffUpdateInput = z.infer<typeof tariffUpdateSchema>;
 export type TariffsQuery = z.infer<typeof tariffsQuerySchema>;
 export type OrderCreateInput = z.infer<typeof orderCreateSchema>;
 export type OrderItemInput = z.infer<typeof orderItemInputSchema>;
+export type OrdersQuery = z.infer<typeof ordersQuerySchema>;

@@ -9,7 +9,16 @@ import {
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import type { Config } from '../config.js';
-import type { Database, PhoneNumber, Tariff } from '../types.js';
+import {
+  DELIVERY_METHODS,
+  PREFERRED_CONTACTS,
+  type CustomerInfo,
+  type Database,
+  type Order,
+  type OrderItem,
+  type PhoneNumber,
+  type Tariff,
+} from '../types.js';
 import { log } from '../lib/log.js';
 import { SEED_NUMBERS, SEED_TARIFFS } from '../data/seed.js';
 import { DEFAULT_ADMIN_PASSWORD, hashPasswordSync } from './password.js';
@@ -380,7 +389,9 @@ export function normalizeDatabase(raw: unknown): Database | null {
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : now,
     numbers,
     tariffs,
-    orders: Array.isArray(raw.orders) ? (raw.orders.filter(isObject) as unknown as Database['orders']) : [],
+    orders: Array.isArray(raw.orders)
+      ? raw.orders.map((order) => normalizeOrder(order, now)).filter((order): order is Order => order !== null)
+      : [],
     settings: {
       admin,
       stats: {
@@ -433,6 +444,63 @@ function normalizeTariff(raw: unknown): Tariff | null {
     popular: raw.popular === true,
     active: raw.active !== false,
     createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
+  };
+}
+
+/**
+ * Миграция заказа к текущей схеме:
+ *  - старые записи без `status` считаются новыми (`new`);
+ *  - `completedAt` — null, пока заказ не завершён (у завершённых без даты
+ *    подставляем текущий момент, чтобы история не теряла запись);
+ *  - `customer.preferredContact` по умолчанию 'call'.
+ */
+function normalizeOrder(raw: unknown, now: string): Order | null {
+  if (!isObject(raw) || typeof raw.id !== 'string') return null;
+  const customerRaw = isObject(raw.customer) ? raw.customer : {};
+  const items: OrderItem[] = (Array.isArray(raw.items) ? raw.items.filter(isObject) : []).flatMap((item) => {
+    if (item.kind !== 'number' && item.kind !== 'tariff') return [];
+    if (typeof item.id !== 'string') return [];
+    const qty = num(item.qty) ?? 1;
+    const unitPrice = num(item.unitPrice) ?? 0;
+    return [
+      {
+        kind: item.kind,
+        id: item.id,
+        qty,
+        title: typeof item.title === 'string' ? item.title : item.id,
+        unitPrice,
+        lineTotal: num(item.lineTotal) ?? unitPrice * qty,
+      },
+    ];
+  });
+
+  const delivery: CustomerInfo['delivery'] = DELIVERY_METHODS.includes(
+    customerRaw.delivery as CustomerInfo['delivery'],
+  )
+    ? (customerRaw.delivery as CustomerInfo['delivery'])
+    : 'eSIM';
+  const preferredContact = PREFERRED_CONTACTS.includes(customerRaw.preferredContact as CustomerInfo['preferredContact'])
+    ? (customerRaw.preferredContact as CustomerInfo['preferredContact'])
+    : 'call';
+  const status: Order['status'] = raw.status === 'completed' ? 'completed' : 'new';
+  const completedAt =
+    typeof raw.completedAt === 'string' ? raw.completedAt : status === 'completed' ? now : null;
+
+  return {
+    id: raw.id,
+    createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : now,
+    items,
+    total: num(raw.total) ?? items.reduce((sum, item) => sum + item.lineTotal, 0),
+    customer: {
+      name: typeof customerRaw.name === 'string' ? customerRaw.name : '',
+      phone: typeof customerRaw.phone === 'string' ? customerRaw.phone : '',
+      email: typeof customerRaw.email === 'string' ? customerRaw.email : '',
+      delivery,
+      city: typeof customerRaw.city === 'string' ? customerRaw.city : '',
+      preferredContact,
+    },
+    status,
+    completedAt,
   };
 }
 

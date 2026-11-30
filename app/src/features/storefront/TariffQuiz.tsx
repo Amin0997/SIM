@@ -95,7 +95,7 @@ function OptionButton<T extends string>({
       onClick={() => onSelect(option.value)}
       aria-pressed={selected}
       className={cn(
-        'flex min-h-[104px] flex-col items-start justify-center gap-2.5 rounded-lg border-2 bg-surface p-4 text-left text-[17px] font-bold text-ink transition-[border-color,background-color,box-shadow,transform] duration-160',
+        'flex min-h-[104px] flex-col items-start justify-center gap-2.5 rounded-lg border-2 bg-surface p-4 text-left text-[17px] font-bold text-ink transition-[border-color,background-color,box-shadow,transform] duration-200 ease-out',
         'hover:-translate-y-0.5 hover:border-accent hover:shadow-soft motion-reduce:transform-none sm:min-h-[112px]',
         selected
           ? 'border-accent bg-accent-tint shadow-[0_0_0_4px_rgba(0,185,86,0.14)]'

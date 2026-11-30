@@ -1,4 +1,4 @@
-import { Check, Flame, Info, MessageCircle, Phone, Plus, ShoppingBag, Wifi } from 'lucide-react';
+﻿import { Check, Flame, Info, MessageCircle, Phone, Plus, ShoppingBag, Wifi } from 'lucide-react';
 import type { Tariff } from '@/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -39,14 +39,14 @@ export function TariffCard({ tariff, onDetails, className }: TariffCardProps) {
   return (
     <article
       className={cn(
-        'group relative flex h-full flex-col rounded-lg border-[1.5px] border-line bg-surface px-5 pb-5 pt-5 shadow-soft transition-[transform,box-shadow,border-color] duration-200',
-        'hover:-translate-y-1 hover:border-line-strong hover:shadow-lift motion-reduce:transform-none',
+        'group card-lift relative flex h-full flex-col rounded-lg border-[1.5px] border-line bg-surface px-5 pb-5 pt-5 shadow-soft',
+        'hover:border-accent hover:shadow-lift',
         tariff.popular && 'border-[#CDEEDD]',
         className,
       )}
     >
       {tariff.popular ? (
-        <span className="absolute -top-3 right-4 z-[2] rotate-[4deg] rounded-[10px] bg-accent px-3 py-[5px] text-[12.5px] font-extrabold tracking-[0.02em] text-mint-ink shadow-[0_6px_12px_-6px_rgba(0,122,61,0.8)]">
+        <span className="absolute -top-3 right-4 z-[2] rotate-[4deg] rounded-[10px] bg-accent-deeper px-3 py-[5px] text-[12.5px] font-extrabold tracking-[0.02em] text-mint-ink shadow-[0_6px_12px_-6px_rgba(0,122,61,0.8)]">
           Хит линейки
         </span>
       ) : null}

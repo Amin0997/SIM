@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, Plus, ShoppingBag, Smartphone, Wallet, Zap } from 'lucide-react';
+import { ArrowRight, History, Plus, ShoppingBag, Smartphone, Wallet, Zap } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -17,14 +17,14 @@ import { DASHBOARD_RECENT_ORDERS } from '@/features/admin/constants';
 import { orderPositionsCount } from '@/features/admin/orderItems';
 import { formatDateTime, formatPrice, pluralizeRu } from '@/lib/utils';
 
-/** «Обзор»: счётчики и последние заказы с сервера. */
+/** «Обзор»: счётчики и последние новые заказы с сервера. */
 export default function AdminDashboardPage() {
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const numbers = useAllNumbers();
   const tariffs = useAllTariffs();
   const activeNumbers = useActiveNumbers();
   const activeTariffs = useActiveTariffs();
-  const orders = useOrders(isAuthenticated);
+  const orders = useOrders(isAuthenticated, 'all');
   const reduceMotion = useReducedMotion();
 
   const numbersError = numbers.isError || activeNumbers.isError;
@@ -33,9 +33,12 @@ export default function AdminDashboardPage() {
   const activeNumbersCount = activeNumbers.items.length;
   const popularTariffsCount = tariffs.items.filter((tariff) => tariff.popular).length;
 
+  const newOrders = orders.items.filter((order) => order.status !== 'completed');
+  const completedOrders = orders.items.filter((order) => order.status === 'completed');
   const ordersTotal = orders.items.reduce((sum, order) => sum + order.total, 0);
+  const completedTotal = completedOrders.reduce((sum, order) => sum + order.total, 0);
   const averageOrder = orders.items.length > 0 ? ordersTotal / orders.items.length : 0;
-  const recentOrders = orders.items.slice(0, DASHBOARD_RECENT_ORDERS);
+  const recentOrders = newOrders.slice(0, DASHBOARD_RECENT_ORDERS);
 
   const statsLoading = numbers.isLoading || tariffs.isLoading || orders.isLoading;
   const statsFailed = (numbersError || tariffsError) && numbers.isLoading === false;
@@ -100,12 +103,12 @@ export default function AdminDashboardPage() {
             />
             <AdminStatCard
               icon={ShoppingBag}
-              label="Заказы"
-              value={orders.items.length}
+              label="Новые заказы"
+              value={newOrders.length}
               hint={
-                orders.items.length > 0
-                  ? `Средний чек ${formatPrice(averageOrder)}`
-                  : 'Пока ни одного заказа'
+                newOrders.length > 0
+                  ? `Средний чек ${formatPrice(averageOrder)} · в истории ${completedOrders.length}`
+                  : 'Пока ни одного нового заказа'
               }
               index={2}
             />
@@ -113,7 +116,11 @@ export default function AdminDashboardPage() {
               icon={Wallet}
               label="Сумма заказов"
               value={formatPrice(ordersTotal)}
-              hint="Суммарно по всем оформленным заказам"
+              hint={
+                completedOrders.length > 0
+                  ? `В истории: ${completedOrders.length} на ${formatPrice(completedTotal)}`
+                  : 'Суммарно по всем оформленным заказам'
+              }
               index={3}
             />
           </>
@@ -130,15 +137,26 @@ export default function AdminDashboardPage() {
             <CardHeader className="flex-row items-start justify-between gap-3 pb-4">
               <div>
                 <CardTitle>Последние заказы</CardTitle>
-                <CardDescription>Свежие покупки с витрины.</CardDescription>
+                <CardDescription>
+                  Новые покупки с витрины — после завершения они уходят в историю.
+                </CardDescription>
               </div>
-              <Link
-                to="/admin/orders"
-                className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg text-sm font-semibold text-brand-700 transition-colors hover:text-brand-800"
-              >
-                Все заказы
-                <ArrowRight className="size-4" aria-hidden />
-              </Link>
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <Link
+                  to="/admin/orders"
+                  className="inline-flex min-h-9 items-center gap-1 rounded-lg text-sm font-semibold text-brand-700 transition-colors hover:text-brand-800"
+                >
+                  Все заказы
+                  <ArrowRight className="size-4" aria-hidden />
+                </Link>
+                <Link
+                  to="/admin/history"
+                  className="inline-flex min-h-9 items-center gap-1 rounded-lg text-sm font-semibold text-ink-muted transition-colors hover:text-brand-700"
+                >
+                  <History className="size-4" aria-hidden />
+                  История
+                </Link>
+              </div>
             </CardHeader>
             <CardContent>
               {orders.isLoading ? (
@@ -165,12 +183,16 @@ export default function AdminDashboardPage() {
               ) : recentOrders.length === 0 ? (
                 <AdminEmptyState
                   icon={ShoppingBag}
-                  title="Заказов пока нет"
-                  description="Оформите заказ на витрине — он сразу появится здесь."
+                  title="Новых заказов нет"
+                  description="Оформите заказ на витрине — он сразу появится здесь. Завершённые заказы смотрите в «Истории»."
                   className="py-8"
                 >
                   <Link to="/numbers" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
                     Перейти в каталог
+                  </Link>
+                  <Link to="/admin/history" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                    <History className="size-4" aria-hidden />
+                    История
                   </Link>
                 </AdminEmptyState>
               ) : (

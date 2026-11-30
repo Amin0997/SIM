@@ -7,6 +7,7 @@ export function createHealthRouter(deps: AppDeps): Router {
 
   router.get('/', (_req, res) => {
     const db = deps.db.db;
+    const ordersNew = db.orders.filter((order) => (order.status ?? 'new') === 'new').length;
     res.json({
       status: 'ok',
       name: 'megaton-api',
@@ -25,6 +26,8 @@ export function createHealthRouter(deps: AppDeps): Router {
         tariffs: db.tariffs.length,
         tariffsActive: db.tariffs.filter((t) => t.active).length,
         orders: db.orders.length,
+        ordersNew,
+        ordersCompleted: db.orders.length - ordersNew,
       },
     });
   });

@@ -29,7 +29,7 @@ export const Slider = React.forwardRef<
       {Array.from({ length: thumbCount }, (_, index) => (
         <SliderPrimitive.Thumb
           key={index}
-          className="relative block size-9 rounded-pill border-4 border-accent bg-white shadow-[0_3px_8px_rgba(0,122,61,0.35)] transition-transform duration-150 hover:scale-105 focus-visible:outline-none focus-visible:ring-0 disabled:pointer-events-none"
+          className="relative block size-9 rounded-pill border-4 border-accent bg-white shadow-[0_3px_8px_rgba(0,122,61,0.35)] transition-[transform,box-shadow] duration-150 ease-out hover:scale-105 focus-visible:outline-none focus-visible:ring-0 focus-visible:shadow-[0_3px_8px_rgba(0,122,61,0.35),0_0_0_4px_rgba(0,185,86,0.22)] disabled:pointer-events-none"
         />
       ))}
     </SliderPrimitive.Root>

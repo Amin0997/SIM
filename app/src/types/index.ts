@@ -72,6 +72,21 @@ export type DeliveryMethod = 'eSIM' | 'салон';
 
 export const DELIVERY_METHODS: readonly DeliveryMethod[] = ['eSIM', 'салон'];
 
+/**
+ * Предпочитаемый способ связи с покупателем. Приходит с витрины при оформлении
+ * заказа; на сервере по умолчанию — звонок.
+ */
+export type PreferredContact = 'whatsapp' | 'telegram' | 'max' | 'call';
+
+export const PREFERRED_CONTACTS: readonly PreferredContact[] = [
+  'whatsapp',
+  'telegram',
+  'max',
+  'call',
+];
+
+export const DEFAULT_PREFERRED_CONTACT: PreferredContact = 'call';
+
 export type CartItemKind = 'number' | 'tariff';
 
 export interface CartItem {
@@ -87,6 +102,8 @@ export interface CustomerInfo {
   email: string;
   delivery: DeliveryMethod;
   city: string;
+  /** Канал связи; у старых заказов сервер отдаёт 'call'. */
+  preferredContact?: PreferredContact;
 }
 
 /**
@@ -102,6 +119,14 @@ export interface OrderItem extends CartItem {
   lineTotal: number;
 }
 
+/**
+ * Жизненный цикл заказа: `new` — ждёт обработки (раздел «Заказы»),
+ * `completed` — завершён и лежит в истории (`/admin/history`).
+ */
+export type OrderStatus = 'new' | 'completed';
+
+export const ORDER_STATUSES: readonly OrderStatus[] = ['new', 'completed'];
+
 export interface Order {
   id: string;
   createdAt: string;
@@ -110,6 +135,10 @@ export interface Order {
   /** Итоговая сумма, ₽. */
   total: number;
   customer: CustomerInfo;
+  /** Статус на сервере; у старых записей — 'new' после миграции. */
+  status: OrderStatus;
+  /** ISO-время завершения; null пока заказ не завершён. */
+  completedAt: string | null;
 }
 
 /** Администратор: имя учётной записи в системе одно. */

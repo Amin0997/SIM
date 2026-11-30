@@ -1,4 +1,4 @@
-import * as React from 'react';
+﻿import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
@@ -20,7 +20,7 @@ export const badgeVariants = cva(
         outline: 'border-line-strong bg-surface text-ink-soft [&_svg]:text-accent-dark',
         ghost: 'border-line-strong bg-surface text-ink-soft [&_svg]:text-accent-dark',
         muted: 'border-line bg-surface-2 text-ink-muted',
-        discount: 'border-accent bg-accent text-white shadow-[0_6px_12px_-6px_rgba(0,122,61,0.8)]',
+        discount: 'border-accent-deeper bg-accent-deeper text-white shadow-[0_6px_12px_-6px_rgba(0,122,61,0.8)]',
         danger: 'border-bad bg-bad-tint text-bad',
         bad: 'border-bad bg-bad-tint text-bad',
       },

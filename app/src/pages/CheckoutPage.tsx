@@ -9,6 +9,7 @@ import {
   Check,
   Info,
   Mail,
+  MessageCircle,
   Nfc,
   Phone,
   ShieldCheck,
@@ -39,6 +40,7 @@ import { useActiveNumbers, useActiveTariffs } from '@/api/hooks';
 import { useCart } from '@/features/cart/useCart';
 import { selectCartItems, clear as clearCart } from '@/features/cart/cartSlice';
 import { CHECKOUT_CITIES, DELIVERY_OPTIONS } from '@/features/storefront/constants';
+import { PreferredContactPicker } from '@/features/storefront/PreferredContactPicker';
 import { OrderSuccess } from '@/features/storefront/OrderSuccess';
 import { cn, formatPrice, pluralizeRu } from '@/lib/utils';
 
@@ -54,6 +56,8 @@ const checkoutSchema = z.object({
     .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Проверьте e-mail: например, name@example.com'),
   delivery: z.enum(['eSIM', 'салон']),
   city: z.string().min(1, 'Выберите город'),
+  /** Канал связи с менеджером: уходит на сервер как customer.preferredContact. */
+  preferredContact: z.enum(['whatsapp', 'telegram', 'max', 'call']),
   agree: z.boolean().refine((value) => value, 'Подтвердите согласие с офертой'),
 });
 
@@ -138,6 +142,7 @@ export default function CheckoutPage() {
       email: '',
       delivery: 'eSIM',
       city: '',
+      preferredContact: 'call',
       agree: false,
     },
   });
@@ -160,6 +165,7 @@ export default function CheckoutPage() {
           email: values.email.trim(),
           delivery: values.delivery,
           city: values.city,
+          preferredContact: values.preferredContact,
         },
         items: cartItems.map((item) => ({ kind: item.kind, id: item.id, qty: item.qty })),
       }).unwrap();
@@ -312,6 +318,32 @@ export default function CheckoutPage() {
               </div>
             </Card>
 
+            {/* Предпочитаемый способ связи — уходит в заказ как customer.preferredContact. */}
+            <Card className="grid gap-4 p-5 sm:p-6">
+              <FormSectionHead
+                icon={MessageCircle}
+                title="Предпочитаемый способ связи"
+                hint="Как удобнее связаться по заказу"
+              />
+              <Controller
+                control={control}
+                name="preferredContact"
+                render={({ field }) => (
+                  <PreferredContactPicker
+                    name={field.name}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                  />
+                )}
+              />
+              <p className="flex items-start gap-2 text-[13.5px] font-semibold leading-snug text-ink-muted">
+                <MessageCircle className="mt-0.5 size-4 shrink-0 text-accent-dark" aria-hidden />
+                Менеджер напишет в выбранный мессенджер или позвонит, чтобы подтвердить заказ. Номер
+                и e-mail всё равно понадобятся для оформления.
+              </p>
+            </Card>
+
             <Card className="grid gap-4 p-5 sm:p-6">
               <FormSectionHead
                 icon={delivery === 'eSIM' ? Nfc : Store}
@@ -331,7 +363,8 @@ export default function CheckoutPage() {
                     <label
                       key={option.value}
                       className={cn(
-                        'flex min-h-[112px] cursor-pointer flex-col gap-2 rounded-md border-2 bg-surface px-4 py-3.5 transition-[border-color,background-color,box-shadow] duration-150',
+                        'flex min-h-[112px] cursor-pointer flex-col gap-2 rounded-md border-2 bg-surface px-4 py-3.5 transition-[border-color,background-color,box-shadow] duration-200 ease-out',
+                        'has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-secondary',
                         active
                           ? 'border-accent bg-[#F2FBF5] shadow-[0_0_0_3px_rgba(0,185,86,0.1)]'
                           : 'border-line-strong hover:border-accent',
@@ -414,7 +447,7 @@ export default function CheckoutPage() {
               />
               <label
                 className={cn(
-                  'grid grid-cols-[22px_1fr] items-start gap-3 rounded-md border-2 bg-surface px-3.5 py-3 text-[14.5px] font-semibold leading-relaxed text-ink-soft transition-colors duration-150',
+                  'grid grid-cols-[22px_1fr] items-start gap-3 rounded-md border-2 bg-surface px-3.5 py-3 text-[14.5px] font-semibold leading-relaxed text-ink-soft transition-[border-color,background-color] duration-200 ease-out',
                   errors.agree ? 'border-bad bg-[#FDF2F1]' : 'border-line-strong',
                 )}
               >
@@ -422,7 +455,7 @@ export default function CheckoutPage() {
                   type="checkbox"
                   aria-invalid={Boolean(errors.agree)}
                   {...register('agree')}
-                  className="mt-0.5 size-[22px] shrink-0 cursor-pointer accent-accent"
+                  className="mt-0.5 size-5 shrink-0 cursor-pointer rounded-[5px] accent-accent"
                 />
                 <span>
                   Согласен с{' '}

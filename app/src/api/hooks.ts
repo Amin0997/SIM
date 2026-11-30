@@ -104,8 +104,11 @@ export function useActiveTariffs(): CatalogQuery<ApiTariff> & QueryStatus {
 }
 
 /** Заказы — только для авторизованной админки (`enabled`). */
-export function useOrders(enabled = true): CatalogQuery<ApiOrder> & QueryStatus {
-  const query = useGetOrdersQuery(undefined, { skip: !enabled });
+export function useOrders(
+  enabled = true,
+  status?: 'new' | 'completed' | 'all',
+): CatalogQuery<ApiOrder> & QueryStatus {
+  const query = useGetOrdersQuery(status ? { status } : undefined, { skip: !enabled });
   return {
     items: query.data ?? [],
     isLoading: enabled && query.isLoading,

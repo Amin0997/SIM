@@ -51,7 +51,7 @@ test.describe('Главная: подбор номера', () => {
     }
 
     await expect(finder.getByText('Таких номеров пока нет')).toBeVisible();
-    await finder.getByRole('button', { name: 'Сбросить подбор' }).click();
+    await finder.locator('[data-testid="finder-reset"]').click();
     await expect(finder.getByRole('heading', { name: 'Номера, с которых легко начать' })).toBeVisible();
   });
 

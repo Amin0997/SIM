@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
@@ -63,7 +63,7 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
         type="button"
         onClick={onRemove}
         aria-label={`Убрать фильтр: ${label}`}
-        className="grid size-7 place-items-center rounded-full bg-[rgba(0,122,61,0.12)] text-accent-deeper transition-colors hover:bg-[rgba(0,122,61,0.24)]"
+        className="relative grid size-7 place-items-center rounded-full bg-[rgba(0,122,61,0.12)] text-accent-deeper transition-colors hover:bg-[rgba(0,122,61,0.24)] before:absolute before:-inset-2 before:content-['']"
       >
         <X className="size-3.5" strokeWidth={2.6} aria-hidden />
       </button>
@@ -96,11 +96,18 @@ export default function NumbersPage() {
     return sortNumbers(result, sort);
   }, [numbers, query, category, priceRange, discountOnly, sort]);
 
-  useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
-  }, [query, category, priceRange, discountOnly, sort]);
+  /*
+   * «Показать ещё»: счётчик листается только по клику. Раньше он сбрасывался
+   * эффектом на массив зависимостей — при любой смене фильтра React успевал
+   * перерисовать список раньше эффекта, и клик «терялся». Теперь сброс
+   * видимого количества делают сами обработчики фильтров/сортировки.
+   */
+  const resetPaging = () => setVisibleCount(PAGE_SIZE);
 
   const visible = filtered.slice(0, visibleCount);
+  const hasMore = filtered.length > visible.length;
+  const remaining = filtered.length - visible.length;
+  const nextPageSize = Math.min(PAGE_SIZE, remaining);
 
   const resetFilters = () => {
     setQuery('');
@@ -108,6 +115,29 @@ export default function NumbersPage() {
     setPriceRange([PRICE_MIN, PRICE_MAX]);
     setDiscountOnly(false);
     setSort(DEFAULT_NUMBER_SORT);
+    resetPaging();
+  };
+
+  /* Смена любого фильтра/сортировки начинает листинг с первой страницы. */
+  const changeQuery = (value: string) => {
+    setQuery(normalizeDigits(value));
+    resetPaging();
+  };
+  const changeCategory = (value: NumberCategory | 'all') => {
+    setCategory(value);
+    resetPaging();
+  };
+  const changePriceRange = (value: [number, number]) => {
+    setPriceRange(value);
+    resetPaging();
+  };
+  const changeDiscountOnly = (value: boolean) => {
+    setDiscountOnly(value);
+    resetPaging();
+  };
+  const changeSort = (value: NumberSort) => {
+    setSort(value);
+    resetPaging();
   };
 
   const openDetails = (number: PhoneNumber) => {
@@ -117,24 +147,24 @@ export default function NumbersPage() {
 
   const chips: { key: string; label: string; onRemove: () => void }[] = [];
   if (query) {
-    chips.push({ key: 'query', label: `Цифры: ${query}`, onRemove: () => setQuery('') });
+    chips.push({ key: 'query', label: `Цифры: ${query}`, onRemove: () => changeQuery('') });
   }
   if (category !== 'all') {
     const label = NUMBER_CATEGORY_FILTERS.find((item) => item.value === category)?.label ?? category;
-    chips.push({ key: 'category', label, onRemove: () => setCategory('all') });
+    chips.push({ key: 'category', label, onRemove: () => changeCategory('all') });
   }
   if (priceRange[0] !== PRICE_MIN || priceRange[1] !== PRICE_MAX) {
     chips.push({
       key: 'price',
       label: `Цена: ${formatPrice(priceRange[0])} — ${formatPrice(priceRange[1])}`,
-      onRemove: () => setPriceRange([PRICE_MIN, PRICE_MAX]),
+      onRemove: () => changePriceRange([PRICE_MIN, PRICE_MAX]),
     });
   }
   if (discountOnly) {
     chips.push({
       key: 'discount',
       label: 'Только со скидкой',
-      onRemove: () => setDiscountOnly(false),
+      onRemove: () => changeDiscountOnly(false),
     });
   }
 
@@ -158,20 +188,28 @@ export default function NumbersPage() {
           {/* Фильтры старого каталога: белая карточка 1.5px, radius 32, sticky. */}
           <aside className="lg:sticky lg:top-[92px] lg:max-h-[calc(100dvh-108px)] lg:self-start lg:overflow-y-auto lg:overscroll-contain">
             <Card className="grid gap-5 rounded-xl p-[22px] pb-[18px]">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="flex items-center gap-2 text-[21px] font-extrabold tracking-tight text-ink">
-                  <SlidersHorizontal className="size-[18px] text-accent-dark" aria-hidden />
+              {/*
+               * Высота строки заголовка фиксирована (44px), а «Сбросить» всегда
+               * занимает место — просто невидимо без активных фильтров. Иначе
+               * появление кнопки перекраивало карточку и поля «прыгали».
+               */}
+              <div className="flex min-h-11 items-center justify-between gap-3">
+                <h2 className="flex min-w-0 items-center gap-2 text-[21px] font-extrabold tracking-tight text-ink">
+                  <SlidersHorizontal className="size-[18px] shrink-0 text-accent-dark" aria-hidden />
                   Фильтры
                 </h2>
-                {chips.length > 0 ? (
-                  <button
-                    type="button"
-                    onClick={resetFilters}
-                    className="min-h-11 text-[15px] font-bold text-accent-dark underline decoration-2 underline-offset-4 transition-colors hover:text-accent-deeper"
-                  >
-                    Сбросить
-                  </button>
-                ) : null}
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className={cn(
+                    'inline-flex min-h-11 shrink-0 items-center rounded-pill px-1 text-[14.5px] font-bold text-accent-dark underline decoration-2 underline-offset-4 transition-[color,opacity] duration-150 hover:text-accent-deeper',
+                    chips.length === 0 && 'pointer-events-none invisible',
+                  )}
+                  aria-hidden={chips.length === 0 || undefined}
+                  tabIndex={chips.length === 0 ? -1 : 0}
+                >
+                  Сбросить
+                </button>
               </div>
 
               <div className="grid gap-2.5">
@@ -184,7 +222,7 @@ export default function NumbersPage() {
                   <Input
                     id="numbers-search"
                     value={query}
-                    onChange={(event) => setQuery(normalizeDigits(event.target.value))}
+                    onChange={(event) => changeQuery(event.target.value)}
                     placeholder="Например, 777"
                     inputMode="numeric"
                     autoComplete="off"
@@ -195,15 +233,15 @@ export default function NumbersPage() {
 
               <div className="grid gap-2.5">
                 <Label>Категория</Label>
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Категория номера">
+                <div className="grid grid-cols-2 gap-2" role="group" aria-label="Категория номера">
                   {NUMBER_CATEGORY_FILTERS.map((item) => (
                     <button
                       key={item.value}
                       type="button"
-                      onClick={() => setCategory(item.value)}
+                      onClick={() => changeCategory(item.value)}
                       aria-pressed={category === item.value}
                       className={cn(
-                        'inline-flex min-h-11 items-center rounded-pill border-2 px-3.5 text-[15px] font-bold transition-[border-color,background-color,color] duration-160',
+                        'inline-flex min-h-11 items-center justify-center rounded-pill border-2 px-2.5 text-[15px] font-bold transition-[border-color,background-color,color] duration-160',
                         category === item.value
                           ? 'border-ink bg-ink text-mint-ink'
                           : 'border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-ink',
@@ -230,7 +268,7 @@ export default function NumbersPage() {
                   step={100}
                   value={priceRange}
                   onValueChange={(value) => {
-                    setPriceRange([value[0] ?? PRICE_MIN, value[1] ?? PRICE_MAX]);
+                    changePriceRange([value[0] ?? PRICE_MIN, value[1] ?? PRICE_MAX]);
                   }}
                   aria-label="Диапазон цены номера"
                 />
@@ -243,7 +281,7 @@ export default function NumbersPage() {
                 <Switch
                   id="discount-only"
                   checked={discountOnly}
-                  onCheckedChange={setDiscountOnly}
+                  onCheckedChange={changeDiscountOnly}
                 />
               </div>
             </Card>
@@ -251,7 +289,7 @@ export default function NumbersPage() {
 
           <div className="min-w-0">
             <div className="mb-[18px] flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
-              <p className="text-[16.5px] font-bold text-ink-soft">
+              <p className="text-[16.5px] font-bold text-ink-soft" aria-live="polite">
                 Найдено <b className="font-bold text-ink tabular-nums">{filtered.length}</b>{' '}
                 {pluralizeRu(filtered.length, ['номер', 'номера', 'номеров'])}
               </p>
@@ -259,7 +297,7 @@ export default function NumbersPage() {
                 <Label htmlFor="numbers-sort" className="sr-only">
                   Сортировка
                 </Label>
-                <Select value={sort} onValueChange={(value) => setSort(value as NumberSort)}>
+                <Select value={sort} onValueChange={(value) => changeSort(value as NumberSort)}>
                   <SelectTrigger id="numbers-sort" className="w-full sm:w-60">
                     <SelectValue />
                   </SelectTrigger>
@@ -274,13 +312,26 @@ export default function NumbersPage() {
               </div>
             </div>
 
-            {chips.length > 0 ? (
-              <div className="mb-4 flex flex-wrap gap-2">
-                {chips.map((chip) => (
-                  <FilterChip key={chip.key} label={chip.label} onRemove={chip.onRemove} />
-                ))}
+            {/* Активные фильтры: блок плавно раскрывается по высоте, без скачка карточек. */}
+            <div
+              className={cn(
+                'grid transition-[grid-template-rows,opacity,margin] duration-200 ease-out',
+                chips.length > 0
+                  ? 'mb-4 grid-rows-[1fr] opacity-100'
+                  : 'mb-0 grid-rows-[0fr] opacity-0',
+              )}
+              aria-hidden={chips.length === 0 || undefined}
+            >
+              <div className="min-h-0 overflow-hidden">
+                <ul className="flex flex-wrap gap-2" aria-label="Активные фильтры">
+                  {chips.map((chip) => (
+                    <li key={chip.key}>
+                      <FilterChip label={chip.label} onRemove={chip.onRemove} />
+                    </li>
+                  ))}
+                </ul>
               </div>
-            ) : null}
+            </div>
 
             {isError ? (
               <ServerUnavailable
@@ -311,7 +362,7 @@ export default function NumbersPage() {
                     />
                   ))}
                 </StaggerList>
-                {filtered.length > visible.length ? (
+                {hasMore ? (
                   <div className="mt-8 flex flex-col items-center gap-2">
                     <Button
                       variant="ghost"
@@ -319,9 +370,12 @@ export default function NumbersPage() {
                       onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
                     >
                       Показать ещё
+                      <span className="rounded-pill bg-accent-tint px-2 py-0.5 text-[13.5px] font-extrabold text-accent-deeper tabular-nums">
+                        {nextPageSize}
+                      </span>
                       <ChevronDown className="size-[18px]" aria-hidden />
                     </Button>
-                    <p className="text-[13.5px] font-semibold text-ink-muted tabular-nums">
+                    <p className="text-[13.5px] font-semibold text-ink-muted tabular-nums" aria-live="polite">
                       Показано {visible.length} из {filtered.length}
                     </p>
                   </div>

@@ -68,7 +68,7 @@ export default function NotFoundPage() {
               <Link
                 key={link.to}
                 to={link.to}
-                className="group flex h-full items-start gap-3 rounded-lg border-[1.5px] border-line bg-surface p-4 shadow-soft transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-1 hover:border-line-strong hover:shadow-lift motion-reduce:transform-none"
+                className="group card-lift flex h-full items-start gap-3 rounded-lg border-[1.5px] border-line bg-surface p-4 shadow-soft hover:border-line-strong hover:shadow-lift"
               >
                 <span className="grid size-11 shrink-0 place-items-center rounded-2xl border-[1.5px] border-accent-tint-border bg-accent-tint text-accent-deeper">
                   <Icon className="size-5" aria-hidden />

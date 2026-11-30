@@ -31,6 +31,7 @@ import type {
   MutationOk,
   NumberInput,
   NumberPatch,
+  OrdersQuery,
   TariffInput,
   TariffPatch,
 } from '@/api/types';
@@ -180,8 +181,19 @@ export const apiSlice = createApi({
     }),
 
     /* ------------------------------ заказы ------------------------------ */
-    getOrders: builder.query<ApiOrder[], void>({
-      query: () => '/orders',
+    /**
+     * Список заказов админки. `status` фильтрует новые/завершённые:
+     *  - `{ status: 'new' }` — страница «Заказы»;
+     *  - `{ status: 'completed' }` — «История»;
+     *  - без параметра / `all` — все (счётчики «Обзора»).
+     */
+    getOrders: builder.query<ApiOrder[], OrdersQuery | void>({
+      query: (params) => ({
+        url: '/orders',
+        ...(params?.status === undefined || params.status === 'all'
+          ? {}
+          : { params: { status: params.status } }),
+      }),
       transformResponse: (response: ListResponse<ApiOrder>) => response.items,
       providesTags: (result) => [
         { type: 'OrderList', id: 'LIST' },
@@ -194,6 +206,17 @@ export const apiSlice = createApi({
       invalidatesTags: [
         { type: 'OrderList', id: 'LIST' },
         { type: 'NumberList', id: 'LIST' },
+      ],
+    }),
+    /**
+     * Завершение заказа: `new` -> `completed` на сервере. После инвалидации
+     * заказ исчезает из «Заказов» и появляется в «Истории».
+     */
+    completeOrder: builder.mutation<ApiOrder, string>({
+      query: (id) => ({ url: `/orders/${encodeURIComponent(id)}/complete`, method: 'PATCH' }),
+      invalidatesTags: (_result, _error, id) => [
+        { type: 'Order', id },
+        { type: 'OrderList', id: 'LIST' },
       ],
     }),
     deleteOrder: builder.mutation<MutationOk, string>({
@@ -241,6 +264,7 @@ export const {
   useDeleteTariffMutation,
   useGetOrdersQuery,
   useCreateOrderMutation,
+  useCompleteOrderMutation,
   useDeleteOrderMutation,
   useLoginMutation,
   useLogoutMutation,

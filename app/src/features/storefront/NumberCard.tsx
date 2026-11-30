@@ -1,4 +1,4 @@
-import { Check, Info, Plus } from 'lucide-react';
+﻿import { Check, Info, Plus } from 'lucide-react';
 import type { PhoneNumber } from '@/types';
 import { Button } from '@/components/ui/button';
 import { DigitsHighlight } from '@/components/site/DigitsHighlight';
@@ -45,8 +45,8 @@ export function NumberCard({
     <div
       role="article"
       className={cn(
-        'group relative flex h-full flex-col gap-2 rounded-[18px] border-2 border-line bg-surface px-4 pb-3 pt-3.5 transition-[border-color,box-shadow,transform,background-color] duration-180',
-        'hover:-translate-y-[3px] hover:border-accent hover:shadow-soft motion-reduce:transform-none',
+        'group card-lift relative flex h-full flex-col gap-2 rounded-[18px] border-2 border-line bg-surface px-4 pb-3 pt-3.5',
+        'hover:border-accent hover:shadow-lift',
         inCart && 'border-accent bg-[linear-gradient(160deg,#FFFFFF_20%,var(--color-accent-tint))]',
         className,
       )}
@@ -56,7 +56,7 @@ export function NumberCard({
           {CATEGORY_LABELS[number.category]}
         </span>
         {isHit ? (
-          <span className="rounded-pill bg-accent px-2 py-[3px] text-[10.5px] font-extrabold uppercase tracking-[0.05em] text-white">
+          <span className="rounded-pill bg-accent-deeper px-2 py-[3px] text-[10.5px] font-extrabold uppercase tracking-[0.05em] text-white">
             Хит
           </span>
         ) : null}
@@ -103,7 +103,7 @@ export function NumberCard({
           )}
         </div>
         {discount > 0 ? (
-          <span className="mb-0.5 whitespace-nowrap rounded-pill bg-accent px-2 py-1 text-[11.5px] font-extrabold text-white shadow-[0_4px_10px_-6px_rgba(0,122,61,0.8)]">
+          <span className="mb-0.5 whitespace-nowrap rounded-pill bg-accent-deeper px-2 py-1 text-[11.5px] font-extrabold text-white shadow-[0_4px_10px_-6px_rgba(0,122,61,0.8)]">
             −{discount}%
           </span>
         ) : null}

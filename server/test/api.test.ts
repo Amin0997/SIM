@@ -39,6 +39,8 @@ describe('health', () => {
     assert.equal(res.body.counts.numbers, 24);
     assert.equal(res.body.counts.tariffs, 12);
     assert.equal(res.body.counts.orders, 0);
+    assert.equal(res.body.counts.ordersNew, 0);
+    assert.equal(res.body.counts.ordersCompleted, 0);
   });
 
   it('неизвестный маршрут -> 404 с JSON-ошибкой', async () => {
@@ -487,6 +489,150 @@ describe('заказы', () => {
 
     const again = await ctx.authAgent(token).delete(`/api/orders/${orderId}`);
     assert.equal(again.status, 404);
+  });
+});
+
+describe('заказы: статусы, завершение и история', () => {
+  const customer = {
+    name: 'Ольга Заказчикова',
+    phone: '+7 916 555-44-33',
+    email: 'olga@example.com',
+    delivery: 'eSIM',
+    city: 'Москва',
+  };
+  let newOrderId = '';
+  let secondOrderId = '';
+
+  /** Создаёт заказ на один тариф mf-kids (300 ₽), customer можно переопределить. */
+  function createOrder(customerExtra: Record<string, unknown> = {}) {
+    return request(ctx.app)
+      .post('/api/orders')
+      .send({
+        customer: { ...customer, ...customerExtra },
+        items: [{ kind: 'tariff', id: 'mf-kids', qty: 1 }],
+      });
+  }
+
+  it('POST /api/orders с невалидным preferredContact -> 400 VALIDATION_ERROR', async () => {
+    const res = await createOrder({ preferredContact: 'sms' });
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error.code, 'VALIDATION_ERROR');
+    const details = res.body.error.details as Array<{ path: string }>;
+    assert.ok(
+      details.some((detail) => detail.path.includes('preferredContact')),
+      `ожидали ошибку по полю preferredContact, получили: ${JSON.stringify(details)}`,
+    );
+  });
+
+  it('новый заказ: status=new, completedAt=null, preferredContact по умолчанию call', async () => {
+    const res = await createOrder();
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    assert.equal(res.body.status, 'new');
+    assert.equal(res.body.completedAt, null);
+    assert.equal(res.body.customer.preferredContact, 'call');
+    newOrderId = res.body.id as string;
+  });
+
+  it('preferredContact из витрины сохраняется (telegram)', async () => {
+    const res = await createOrder({ preferredContact: 'telegram' });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    assert.equal(res.body.customer.preferredContact, 'telegram');
+    secondOrderId = res.body.id as string;
+  });
+
+  it('GET /api/orders?status=new отдаёт только новые заказы и счётчики', async () => {
+    const res = await ctx.authAgent(token).get('/api/orders').query({ status: 'new' });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.items.length, 2);
+    for (const order of res.body.items) assert.equal(order.status, 'new');
+    assert.deepEqual(res.body.counts, { new: 2, completed: 0 });
+    assert.equal(res.body.totalSum, 600); // mf-kids 300 ₽ × 2 заказа
+  });
+
+  it('GET /api/orders без фильтра и status=all отдают все; неизвестный статус -> 400', async () => {
+    const all = await ctx.authAgent(token).get('/api/orders');
+    assert.equal(all.status, 200);
+    assert.equal(all.body.items.length, 2);
+
+    const explicitAll = await ctx.authAgent(token).get('/api/orders').query({ status: 'all' });
+    assert.equal(explicitAll.status, 200);
+    assert.equal(explicitAll.body.items.length, 2);
+
+    const invalid = await ctx.authAgent(token).get('/api/orders').query({ status: 'archived' });
+    assert.equal(invalid.status, 400);
+    assert.equal(invalid.body.error.code, 'VALIDATION_ERROR');
+  });
+
+  it('PATCH /api/orders/:id/complete без токена -> 401', async () => {
+    const res = await request(ctx.app).patch(`/api/orders/${newOrderId}/complete`);
+    assert.equal(res.status, 401);
+    assert.equal(res.body.error.code, 'UNAUTHORIZED');
+  });
+
+  it('PATCH /api/orders/:id/complete завершает заказ: completed + completedAt', async () => {
+    const res = await ctx.authAgent(token).patch(`/api/orders/${newOrderId}/complete`);
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.body.id, newOrderId);
+    assert.equal(res.body.status, 'completed');
+    assert.equal(typeof res.body.completedAt, 'string');
+    assert.ok(!Number.isNaN(Date.parse(res.body.completedAt as string)), 'completedAt должен быть ISO-датой');
+  });
+
+  it('повторное завершение заказа -> 409 CONFLICT', async () => {
+    const res = await ctx.authAgent(token).patch(`/api/orders/${newOrderId}/complete`);
+    assert.equal(res.status, 409);
+    assert.equal(res.body.error.code, 'CONFLICT');
+  });
+
+  it('завершение несуществующего заказа -> 404 NOT_FOUND', async () => {
+    const res = await ctx.authAgent(token).patch('/api/orders/MT-GHOST/complete');
+    assert.equal(res.status, 404);
+    assert.equal(res.body.error.code, 'NOT_FOUND');
+  });
+
+  it('завершённый заказ уходит из status=new и появляется в status=completed', async () => {
+    const completed = await ctx.authAgent(token).get('/api/orders').query({ status: 'completed' });
+    assert.equal(completed.status, 200);
+    assert.equal(completed.body.items.length, 1);
+    assert.equal(completed.body.items[0].id, newOrderId);
+    assert.deepEqual(completed.body.counts, { new: 1, completed: 1 });
+
+    const fresh = await ctx.authAgent(token).get('/api/orders').query({ status: 'new' });
+    assert.equal(fresh.body.items.length, 1);
+    assert.equal(fresh.body.items[0].id, secondOrderId);
+  });
+
+  it('GET /api/health отдаёт ordersNew/ordersCompleted', async () => {
+    const res = await request(ctx.app).get('/api/health');
+    assert.equal(res.status, 200);
+    assert.equal(res.body.counts.orders, 2);
+    assert.equal(res.body.counts.ordersNew, 1);
+    assert.equal(res.body.counts.ordersCompleted, 1);
+  });
+
+  it('GET /api/orders/:id по токену отдаёт завершённый заказ; без токена 401; неизвестный -> 404', async () => {
+    const ok = await ctx.authAgent(token).get(`/api/orders/${newOrderId}`);
+    assert.equal(ok.status, 200);
+    assert.equal(ok.body.status, 'completed');
+    assert.equal(ok.body.customer.preferredContact, 'call');
+
+    const denied = await request(ctx.app).get(`/api/orders/${newOrderId}`);
+    assert.equal(denied.status, 401);
+
+    const missing = await ctx.authAgent(token).get('/api/orders/MT-NOPE');
+    assert.equal(missing.status, 404);
+  });
+
+  it('удалённый завершённый заказ исчезает из истории', async () => {
+    const first = await ctx.authAgent(token).delete(`/api/orders/${newOrderId}`);
+    assert.equal(first.status, 200);
+    const second = await ctx.authAgent(token).delete(`/api/orders/${secondOrderId}`);
+    assert.equal(second.status, 200);
+
+    const completed = await ctx.authAgent(token).get('/api/orders').query({ status: 'completed' });
+    assert.equal(completed.body.items.length, 0);
+    const all = await ctx.authAgent(token).get('/api/orders');
+    assert.equal(all.body.items.length, 0);
   });
 });
 

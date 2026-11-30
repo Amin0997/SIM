@@ -1,4 +1,5 @@
 import {
+  History,
   LayoutDashboard,
   Settings,
   ShoppingBag,
@@ -6,7 +7,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react';
-import type { NumberCategory } from '@/types';
+import type { OrderStatus, NumberCategory, PreferredContact } from '@/types';
 
 export interface AdminNavItem {
   /** Абсолютный путь раздела. */
@@ -23,8 +24,23 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { to: '/admin/numbers', label: 'Номера', icon: Smartphone },
   { to: '/admin/tariffs', label: 'Тарифы', icon: Zap },
   { to: '/admin/orders', label: 'Заказы', icon: ShoppingBag },
+  { to: '/admin/history', label: 'История', icon: History },
   { to: '/admin/settings', label: 'Настройки', icon: Settings },
 ];
+
+/** Подписи статусов заказа (бейджи в админке). */
+export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  new: 'Новый',
+  completed: 'Завершён',
+};
+
+/** Подписи предпочитаемого способа связи покупателя. */
+export const PREFERRED_CONTACT_LABELS: Record<PreferredContact, string> = {
+  whatsapp: 'WhatsApp',
+  telegram: 'Telegram',
+  max: 'Max',
+  call: 'Звонок',
+};
 
 export const CATEGORY_OPTIONS: readonly NumberCategory[] = ['красивые', 'зеркальные', 'простые'];
 

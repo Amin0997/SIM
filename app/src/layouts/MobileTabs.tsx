@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+﻿import { motion } from 'framer-motion';
 import { NavLink } from 'react-router-dom';
 import { HelpCircle, Home, ShoppingBag, Smartphone, Zap } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -80,7 +80,7 @@ export function MobileTabs() {
           <span className="relative flex">
             <ShoppingBag className="size-[21px] shrink-0" strokeWidth={2.1} aria-hidden />
             {count > 0 ? (
-              <span className="absolute -right-2.5 top-[-6px] grid h-[18px] min-w-[18px] place-items-center rounded-pill bg-accent px-1 text-[10px] font-extrabold leading-none text-white shadow-[0_0_0_2px_#fff]">
+              <span className="absolute -right-2.5 top-[-6px] grid h-[18px] min-w-[18px] place-items-center rounded-pill bg-accent-deeper px-1 text-[10px] font-extrabold leading-none text-white shadow-[0_0_0_2px_#fff]">
                 {count}
               </span>
             ) : null}

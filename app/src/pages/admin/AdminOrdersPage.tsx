@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { ChevronDown, Mail, MapPin, Phone, ShoppingBag, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, History, ShoppingBag, Trash2 } from 'lucide-react';
 import type { Order } from '@/types';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from '@/components/ui';
-import { useDeleteOrderMutation } from '@/api/apiSlice';
+import { useCompleteOrderMutation, useDeleteOrderMutation } from '@/api/apiSlice';
 import { queryErrorMessage } from '@/api/errors';
 import { useOrders } from '@/api/hooks';
 import { selectIsAuthenticated } from '@/features/session/sessionSlice';
@@ -18,20 +18,28 @@ import {
   AdminErrorState,
   AdminPageHeader,
   ConfirmDialog,
+  OrderDetails,
 } from '@/features/admin/components';
+import { PREFERRED_CONTACT_LABELS } from '@/features/admin/constants';
 import { orderPositionsCount, resolveOrderLines } from '@/features/admin/orderItems';
 import { DELIVERY_LABELS } from '@/features/storefront/constants';
 import { formatDateTime, formatPrice, pluralizeRu } from '@/lib/utils';
 
-/** Заказы с сервера: таблица, раскрытие деталей, удаление с подтверждением. */
+/**
+ * «Заказы»: только НОВЫЕ заказы с сервера. Завершённые уходят в «Историю»,
+ * поэтому здесь есть кнопка «Завершить заказ» с подтверждением.
+ */
 export default function AdminOrdersPage() {
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
-  const orders = useOrders(isAuthenticated);
+  const orders = useOrders(isAuthenticated, 'new');
   const [deleteOrder] = useDeleteOrderMutation();
+  const [completeOrder] = useCompleteOrderMutation();
   const reduceMotion = useReducedMotion();
 
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Order | null>(null);
+  const [pendingComplete, setPendingComplete] = useState<Order | null>(null);
+  const [completingId, setCompletingId] = useState<string | null>(null);
 
   const ordersTotal = orders.items.reduce((sum, order) => sum + order.total, 0);
 
@@ -49,19 +57,40 @@ export default function AdminOrdersPage() {
     }
   }
 
+  async function handleComplete(order: Order) {
+    setCompletingId(order.id);
+    try {
+      await completeOrder(order.id).unwrap();
+      toast.success(`Заказ ${order.id} завершён`, {
+        description: 'Заказ перенесён в «Историю заказов» и сохранён на сервере.',
+      });
+      if (expandedId === order.id) setExpandedId(null);
+    } catch (error) {
+      toast.error('Не удалось завершить заказ', {
+        description: queryErrorMessage(error as never, 'Сервер не подтвердил завершение заказа'),
+      });
+    } finally {
+      setCompletingId(null);
+    }
+  }
+
   return (
     <div>
       <AdminPageHeader
         title="Заказы"
         description={
           orders.items.length > 0
-            ? `${orders.items.length} ${pluralizeRu(orders.items.length, ['заказ', 'заказа', 'заказов'])} на сумму ${formatPrice(ordersTotal)}. Заказы приходят с витрины и хранятся на сервере.`
-            : 'Здесь появятся заказы, оформленные на витрине. Сервер считает цены и суммы сам.'
+            ? `${orders.items.length} ${pluralizeRu(orders.items.length, ['новый заказ', 'новых заказа', 'новых заказов'])} на сумму ${formatPrice(ordersTotal)}. Завершите заказ — он переедет в «Историю».`
+            : 'Здесь появляются новые заказы с витрины. Завершённые заказы хранятся в «Истории».'
         }
       >
         <Button variant="outline" onClick={orders.refetch} disabled={orders.isFetching}>
           {orders.isFetching ? 'Обновляем…' : 'Обновить'}
         </Button>
+        <Link to="/admin/history" className={buttonVariants({ variant: 'outline' })}>
+          <History className="size-4" aria-hidden />
+          История
+        </Link>
         <Link to="/numbers" className={buttonVariants({ variant: 'outline' })}>
           Открыть витрину
         </Link>
@@ -90,14 +119,15 @@ export default function AdminOrdersPage() {
       ) : orders.items.length === 0 ? (
         <AdminEmptyState
           icon={ShoppingBag}
-          title="Заказов пока нет"
-          description="Оформите заказ на витрине — он сразу появится здесь, потому что сайт и админка работают с одним API."
+          title="Новых заказов нет"
+          description="Оформите заказ на витрине — он сразу появится здесь. Завершённые заказы не теряются: они лежат в «Истории»."
         >
           <Link to="/numbers" className={buttonVariants({ size: 'sm' })}>
             Перейти в каталог номеров
           </Link>
-          <Link to="/tariffs" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-            Смотреть тарифы
+          <Link to="/admin/history" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+            <History className="size-4" aria-hidden />
+            Открыть историю
           </Link>
         </AdminEmptyState>
       ) : (
@@ -105,7 +135,7 @@ export default function AdminOrdersPage() {
           {/* Таблица (xl+) */}
           <Card className="hidden overflow-hidden xl:block">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[860px] border-collapse text-left text-sm">
+              <table className="w-full min-w-[960px] border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-line bg-canvas/60 text-[11px] font-bold uppercase tracking-wide text-ink-muted">
                     <th scope="col" className="px-4 py-3">Заказ</th>
@@ -121,6 +151,7 @@ export default function AdminOrdersPage() {
                     const lines = resolveOrderLines(order);
                     const itemsCount = orderPositionsCount(order);
                     const expanded = expandedId === order.id;
+                    const contact = PREFERRED_CONTACT_LABELS[order.customer.preferredContact ?? 'call'];
                     return (
                       <motion.tr
                         key={order.id}
@@ -134,7 +165,12 @@ export default function AdminOrdersPage() {
                         className="border-b border-line/70 align-top transition-colors last:border-b-0 hover:bg-canvas/50"
                       >
                         <td className="px-4 py-3">
-                          <p className="font-mono text-sm font-bold text-ink">{order.id}</p>
+                          <div className="flex items-center gap-2">
+                            <p className="font-mono text-sm font-bold text-ink">{order.id}</p>
+                            <Badge variant="muted" size="sm">
+                              Новый
+                            </Badge>
+                          </div>
                           <p className="mt-0.5 text-xs text-ink-muted">
                             {formatDateTime(order.createdAt)}
                           </p>
@@ -144,9 +180,10 @@ export default function AdminOrdersPage() {
                           <p className="text-xs text-ink-muted tabular-nums">
                             {order.customer.phone || '—'}
                           </p>
+                          <p className="mt-0.5 text-xs text-ink-muted">Связь: {contact}</p>
                         </td>
                         <td className="px-3 py-3">
-                          <p className="max-w-[240px] truncate text-ink-soft">
+                          <p className="max-w-[220px] truncate text-ink-soft">
                             {lines.map((line) => `${line.title} ×${line.qty}`).join(', ')}
                           </p>
                           <p className="mt-0.5 text-xs text-ink-muted">
@@ -162,7 +199,17 @@ export default function AdminOrdersPage() {
                           <Badge variant="outline">{DELIVERY_LABELS[order.customer.delivery]}</Badge>
                         </td>
                         <td className="px-4 py-3">
-                          <div className="flex items-center justify-end gap-1">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              aria-label={`Завершить заказ ${order.id}`}
+                              disabled={completingId === order.id}
+                              onClick={() => setPendingComplete(order)}
+                            >
+                              <Check className="size-4" aria-hidden />
+                              {completingId === order.id ? 'Завершаем…' : 'Завершить заказ'}
+                            </Button>
                             <Button
                               variant="ghost"
                               size="icon"
@@ -218,6 +265,7 @@ export default function AdminOrdersPage() {
               const lines = resolveOrderLines(order);
               const itemsCount = orderPositionsCount(order);
               const expanded = expandedId === order.id;
+              const contact = PREFERRED_CONTACT_LABELS[order.customer.preferredContact ?? 'call'];
               return (
                 <motion.li
                   key={order.id}
@@ -232,7 +280,12 @@ export default function AdminOrdersPage() {
                   <Card>
                     <CardHeader className="flex-row items-start justify-between gap-3 pb-3">
                       <div>
-                        <CardTitle className="font-mono text-base">{order.id}</CardTitle>
+                        <div className="flex items-center gap-2">
+                          <CardTitle className="font-mono text-base">{order.id}</CardTitle>
+                          <Badge variant="muted" size="sm">
+                            Новый
+                          </Badge>
+                        </div>
                         <p className="mt-1 text-xs text-ink-muted">
                           {formatDateTime(order.createdAt)}
                         </p>
@@ -250,6 +303,7 @@ export default function AdminOrdersPage() {
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5">
                         <Badge variant="outline">{DELIVERY_LABELS[order.customer.delivery]}</Badge>
+                        <Badge variant="outline">Связь: {contact}</Badge>
                         <Badge variant="muted">
                           {itemsCount}{' '}
                           {pluralizeRu(itemsCount, ['позиция', 'позиции', 'позиций'])}
@@ -259,28 +313,40 @@ export default function AdminOrdersPage() {
                       <p className="text-xs leading-relaxed text-ink-muted">
                         {lines.map((line) => `${line.title} ×${line.qty}`).join(', ')}
                       </p>
-                      <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
                         <Button
-                          variant="outline"
+                          variant="secondary"
                           size="sm"
-                          aria-expanded={expanded}
-                          onClick={() => toggleExpanded(order.id)}
+                          aria-label={`Завершить заказ ${order.id}`}
+                          disabled={completingId === order.id}
+                          onClick={() => setPendingComplete(order)}
                         >
-                          <ChevronDown
-                            className={expanded ? 'size-4 rotate-180' : 'size-4'}
-                            aria-hidden
-                          />
-                          {expanded ? 'Скрыть детали' : 'Детали'}
+                          <Check className="size-4" aria-hidden />
+                          {completingId === order.id ? 'Завершаем…' : 'Завершить заказ'}
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="text-ink-muted hover:bg-red-50 hover:text-red-700"
-                          aria-label={`Удалить заказ ${order.id}`}
-                          onClick={() => setPendingDelete(order)}
-                        >
-                          <Trash2 className="size-4" aria-hidden />
-                        </Button>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            aria-expanded={expanded}
+                            onClick={() => toggleExpanded(order.id)}
+                          >
+                            <ChevronDown
+                              className={expanded ? 'size-4 rotate-180' : 'size-4'}
+                              aria-hidden
+                            />
+                            {expanded ? 'Скрыть детали' : 'Детали'}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-ink-muted hover:bg-red-50 hover:text-red-700"
+                            aria-label={`Удалить заказ ${order.id}`}
+                            onClick={() => setPendingDelete(order)}
+                          >
+                            <Trash2 className="size-4" aria-hidden />
+                          </Button>
+                        </div>
                       </div>
                       {expanded ? (
                         <div className="rounded-xl border border-line bg-canvas/70 p-3">
@@ -295,6 +361,25 @@ export default function AdminOrdersPage() {
           </ul>
         </>
       )}
+
+      <ConfirmDialog
+        open={pendingComplete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingComplete(null);
+        }}
+        title="Завершить заказ?"
+        description={
+          pendingComplete
+            ? `Заказ ${pendingComplete.id} на сумму ${formatPrice(pendingComplete.total)} будет завершён и перемещён в «Историю заказов». Покупатель: ${pendingComplete.customer.name || 'без имени'}.`
+            : ''
+        }
+        confirmLabel="Завершить заказ"
+        danger={false}
+        onConfirm={() => {
+          if (pendingComplete) void handleComplete(pendingComplete);
+          setPendingComplete(null);
+        }}
+      />
 
       <ConfirmDialog
         open={pendingDelete !== null}
@@ -313,62 +398,6 @@ export default function AdminOrdersPage() {
           setPendingDelete(null);
         }}
       />
-    </div>
-  );
-}
-
-interface OrderDetailsProps {
-  order: Order;
-  lines: ReturnType<typeof resolveOrderLines>;
-  compact?: boolean;
-}
-
-function OrderDetails({ order, lines, compact = false }: OrderDetailsProps) {
-  return (
-    <div className={compact ? 'space-y-2' : 'grid gap-4 lg:grid-cols-[1.2fr_1fr]'}>
-      <div>
-        <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-muted">Состав заказа</p>
-        <ul className="space-y-1.5">
-          {lines.map((line) => (
-            <li
-              key={line.key}
-              className="flex items-center justify-between gap-3 rounded-lg bg-surface px-3 py-2 text-sm"
-            >
-              <span className="min-w-0">
-                <span className="block font-semibold text-ink">{line.title}</span>
-                <span className="block text-xs text-ink-muted">
-                  {line.subtitle} · {line.qty} шт.
-                </span>
-              </span>
-              <span className="shrink-0 font-semibold text-ink tabular-nums">
-                {formatPrice(line.lineTotal)}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2 text-xs font-semibold text-ink-soft">
-          Итого: <span className="tabular-nums">{formatPrice(order.total)}</span>
-        </p>
-      </div>
-      <div className="space-y-2 text-sm">
-        <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-muted">
-          Покупатель и получение
-        </p>
-        <p className="font-semibold text-ink">{order.customer.name || 'Без имени'}</p>
-        <p className="flex items-center gap-2 text-ink-soft">
-          <Phone className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-          {order.customer.phone || '—'}
-        </p>
-        <p className="flex items-center gap-2 break-all text-ink-soft">
-          <Mail className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-          {order.customer.email || '—'}
-        </p>
-        <p className="flex items-center gap-2 text-ink-soft">
-          <MapPin className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-          {order.customer.city || 'Город не указан'} · {DELIVERY_LABELS[order.customer.delivery]}
-        </p>
-        <p className="pt-1 font-mono text-[11px] text-ink-muted">ID: {order.id}</p>
-      </div>
     </div>
   );
 }

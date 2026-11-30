@@ -4,21 +4,25 @@ import { log } from '../lib/log.js';
 import { toPublicOrder } from '../lib/dto.js';
 import { ORDER_PREFIX, createId } from '../lib/ids.js';
 import { finalNumberPrice } from '../lib/pricing.js';
-import { orderCreateSchema, validate } from '../schemas/index.js';
+import { orderCreateSchema, ordersQuerySchema, validate } from '../schemas/index.js';
 import type { Order, OrderItem, PhoneNumber, Tariff } from '../types.js';
+import { DEFAULT_PREFERRED_CONTACT } from '../types.js';
 import type { AppDeps } from './index.js';
 import { requireAdmin } from './middleware/auth.js';
 
 /**
  * Заказы.
  *
- * POST   /api/orders        — публично (витрина). Цены/итог считает СЕРВЕР.
- * GET    /api/orders?q=&limit= — админ (Bearer)
- * GET    /api/orders/:id    — админ (Bearer)
- * DELETE /api/orders/:id    — админ (Bearer)
+ * POST   /api/orders               — публично (витрина). Цены/итог считает СЕРВЕР.
+ * GET    /api/orders?status=new|completed|all&q=&limit= — админ (Bearer)
+ * GET    /api/orders/:id           — админ (Bearer)
+ * PATCH  /api/orders/:id/complete  — админ (Bearer): new -> completed (+completedAt)
+ * DELETE /api/orders/:id           — админ (Bearer)
  *
- * Результат создания: 201 { id: 'MT-...', createdAt, items[], total, customer }.
- * Ошибки: 400 (валидация), 404 (товара нет), 409 (товар снят с продажи).
+ * Результат создания: 201 { id: 'MT-...', createdAt, status: 'new', completedAt: null,
+ * items[], total, customer }.
+ * Ошибки: 400 (валидация), 404 (товара/заказа нет), 409 (товар снят с продажи или
+ * заказ уже завершён).
  */
 export function createOrdersRouter(deps: AppDeps): Router {
   const router = Router();
@@ -79,7 +83,13 @@ export function createOrdersRouter(deps: AppDeps): Router {
             email: input.customer.email,
             delivery: input.customer.delivery as Order['customer']['delivery'],
             city: input.customer.city,
+            // Дефолт применяется при создании, а не в zod-схеме (см. schemas).
+            preferredContact:
+              (input.customer.preferredContact as Order['customer']['preferredContact'] | undefined) ??
+              DEFAULT_PREFERRED_CONTACT,
           },
+          status: 'new',
+          completedAt: null,
         };
         db.orders.unshift(order);
         db.settings.stats.orders += 1;
@@ -95,13 +105,12 @@ export function createOrdersRouter(deps: AppDeps): Router {
 
   router.get('/', guard, (req, res, next) => {
     try {
-      const limitRaw = req.query.limit;
-      const limit = limitRaw === undefined ? undefined : Number.parseInt(String(limitRaw), 10);
-      if (limit !== undefined && (!Number.isFinite(limit) || limit <= 0)) {
-        throw ApiError.badRequest('limit должен быть положительным числом');
-      }
-      const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
+      const query = validate(ordersQuerySchema, req.query ?? {});
+      const q = (query.q ?? '').toLowerCase();
       let items = [...deps.db.db.orders];
+      if (query.status === 'new' || query.status === 'completed') {
+        items = items.filter((order) => (order.status ?? 'new') === query.status);
+      }
       if (q) {
         items = items.filter(
           (order) =>
@@ -113,12 +122,42 @@ export function createOrdersRouter(deps: AppDeps): Router {
       }
       items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       const total = items.length;
-      if (limit !== undefined) items = items.slice(0, limit);
+      if (query.limit !== undefined) items = items.slice(0, query.limit);
+      const ordersNew = deps.db.db.orders.filter((order) => (order.status ?? 'new') === 'new').length;
       res.json({
         items: items.map(toPublicOrder),
         total,
         totalSum: deps.db.db.orders.reduce((sum, order) => sum + order.total, 0),
+        counts: {
+          new: ordersNew,
+          completed: deps.db.db.orders.length - ordersNew,
+        },
       });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  /**
+   * Завершение заказа: `new` -> `completed` + `completedAt`.
+   * Повторное завершение — 409 (заказ уже в истории).
+   */
+  router.patch('/:id/complete', guard, async (req, res, next) => {
+    try {
+      const completed = await deps.db.mutate((db) => {
+        const order = db.orders.find((item) => item.id === req.params.id);
+        if (!order) throw ApiError.notFound(`Заказ ${req.params.id} не найден`);
+        if (order.status === 'completed') {
+          throw ApiError.conflict(`Заказ ${order.id} уже завершён`, [
+            { path: 'status', message: 'Заказ уже находится в истории' },
+          ]);
+        }
+        order.status = 'completed';
+        order.completedAt = new Date().toISOString();
+        return order;
+      });
+      log('orders', `заказ ${completed.id} завершён и перенесён в историю`);
+      res.json(toPublicOrder(completed));
     } catch (error) {
       next(error);
     }

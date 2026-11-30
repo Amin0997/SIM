@@ -85,6 +85,19 @@ export interface CreateOrderRequest {
 
 export type ApiOrder = Order;
 
+/**
+ * Фильтр списка заказов в админке: `new` — новые (раздел «Заказы»),
+ * `completed` — история, `all` — все (счётчики на «Обзоре»).
+ */
+export type OrderStatusFilter = 'new' | 'completed' | 'all';
+
+/** Параметры GET /api/orders (админка, Bearer). */
+export interface OrdersQuery {
+  status?: OrderStatusFilter;
+  q?: string;
+  limit?: number;
+}
+
 /* --------------------------------- сессия -------------------------------- */
 
 export interface LoginRequest {

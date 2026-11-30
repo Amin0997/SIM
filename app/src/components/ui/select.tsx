@@ -1,4 +1,4 @@
-import * as React from 'react';
+﻿import * as React from 'react';
 import * as SelectPrimitive from '@radix-ui/react-select';
 import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -15,10 +15,11 @@ export const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      'flex min-h-[50px] w-full items-center justify-between gap-2 rounded-md border-2 border-line-strong bg-surface px-4 py-2.5 text-base font-semibold text-ink transition-[border-color,box-shadow,background-color] duration-150',
-      'data-[placeholder]:text-[#7F9287]',
-      'hover:border-accent',
-      'focus-visible:border-brand-500 focus-visible:outline-none focus-visible:shadow-[0_0_0_4px_rgba(0,185,86,0.16)]',
+      'flex min-h-[50px] w-full items-center justify-between gap-2 rounded-md border-2 border-line-strong bg-surface px-4 py-2.5 text-base font-semibold text-ink',
+      'transition-[border-color,box-shadow,background-color] duration-200 ease-out',
+      'data-[placeholder]:text-[#677B71]',
+      'hover:border-[#AFCCBC]',
+      'focus-visible:border-accent focus-visible:bg-white focus-visible:outline-none focus-visible:ring-0 focus-visible:shadow-[0_0_0_4px_rgba(0,185,86,0.14)]',
       'aria-invalid:border-bad aria-invalid:bg-[#FDF2F1]',
       'disabled:cursor-not-allowed disabled:bg-surface-2 disabled:opacity-70 [&>span]:truncate',
       className,

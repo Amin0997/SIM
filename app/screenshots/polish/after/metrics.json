@@ -1,0 +1,117 @@
+[
+  {
+    "phase": "after",
+    "page": "home",
+    "viewport": "1440",
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "page": "numbers",
+    "viewport": "1440",
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "page": "tariffs",
+    "viewport": "1440",
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "page": "how",
+    "viewport": "1440",
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "page": "faq",
+    "viewport": "1440",
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "page": "notfound",
+    "viewport": "1440",
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "page": "home",
+    "viewport": "390",
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "page": "numbers",
+    "viewport": "390",
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "page": "tariffs",
+    "viewport": "390",
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "page": "how",
+    "viewport": "390",
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "page": "faq",
+    "viewport": "390",
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "page": "show-more",
+    "viewport": "1440",
+    "cardsBefore": 12,
+    "cardsAfter": 24,
+    "moreButtonAfter": 0,
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "page": "checkout",
+    "viewport": "1440",
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "page": "checkout",
+    "viewport": "390",
+    "errors": []
+  },
+  {
+    "phase": "after",
+    "page": "admin",
+    "viewport": "1440",
+    "errors": []
+  }
+]

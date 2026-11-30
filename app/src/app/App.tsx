@@ -22,6 +22,7 @@ const AdminNumberEditorPage = lazy(() => import('@/pages/admin/AdminNumberEditor
 const AdminTariffsPage = lazy(() => import('@/pages/admin/AdminTariffsPage'));
 const AdminTariffEditorPage = lazy(() => import('@/pages/admin/AdminTariffEditorPage'));
 const AdminOrdersPage = lazy(() => import('@/pages/admin/AdminOrdersPage'));
+const AdminHistoryPage = lazy(() => import('@/pages/admin/AdminHistoryPage'));
 const AdminSettingsPage = lazy(() => import('@/pages/admin/AdminSettingsPage'));
 
 /**
@@ -53,6 +54,7 @@ export function App() {
             <Route path="tariffs/new" element={<AdminTariffEditorPage />} />
             <Route path="tariffs/:id" element={<AdminTariffEditorPage />} />
             <Route path="orders" element={<AdminOrdersPage />} />
+            <Route path="history" element={<AdminHistoryPage />} />
             <Route path="settings" element={<AdminSettingsPage />} />
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Route>

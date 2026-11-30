@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+﻿import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
@@ -67,7 +67,7 @@ function HeroNumberCard() {
         className="relative rounded-xl border-[1.5px] border-line bg-surface p-5 shadow-lift sm:p-6"
       >
         <div className="flex items-center justify-between gap-3">
-          <span className="inline-flex items-center gap-1.5 rounded-pill bg-accent px-3 py-1 text-[11.5px] font-extrabold uppercase tracking-[0.06em] text-white">
+          <span className="inline-flex items-center gap-1.5 rounded-pill bg-accent-deeper px-3 py-1 text-[11.5px] font-extrabold uppercase tracking-[0.06em] text-white">
             <Nfc className="size-3.5" aria-hidden />
             eSIM
           </span>
@@ -218,7 +218,7 @@ function StepsSection() {
           return (
             <div
               key={step.number}
-              className="relative flex h-full flex-col rounded-xl border-[1.5px] border-line bg-surface px-[26px] pb-[30px] pt-[26px] shadow-soft transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-lift motion-reduce:transform-none"
+              className="card-lift relative flex h-full flex-col rounded-xl border-[1.5px] border-line bg-surface px-[26px] pb-[30px] pt-[26px] shadow-soft hover:border-line-strong hover:shadow-lift"
             >
               <span className="absolute -top-4 left-[26px] grid size-11 place-items-center rounded-full bg-ink text-[19px] font-extrabold text-mint-ink shadow-[0_6px_14px_-6px_rgba(12,26,18,0.6)]">
                 {index + 1}
@@ -302,7 +302,7 @@ function TariffTeaser() {
             <Link
               key={tariff.id}
               to="/tariffs"
-              className="group flex items-center justify-between gap-3 rounded-md border-[1.5px] border-line bg-surface p-4 transition-[border-color,box-shadow,transform] duration-160 hover:-translate-y-0.5 hover:border-accent hover:shadow-soft motion-reduce:transform-none"
+              className="group card-lift flex items-center justify-between gap-3 rounded-md border-[1.5px] border-line bg-surface p-4 hover:border-accent hover:shadow-soft"
             >
               <div className="min-w-0">
                 <p className="truncate text-[16px] font-extrabold text-ink">{tariff.name}</p>
@@ -343,7 +343,7 @@ function GuaranteesSection() {
           return (
             <div
               key={item.title}
-              className="flex h-full flex-col gap-2.5 rounded-xl border-[1.5px] border-line bg-surface p-6 shadow-soft"
+              className="card-lift flex h-full flex-col gap-2.5 rounded-xl border-[1.5px] border-line bg-surface p-6 shadow-soft hover:border-line-strong hover:shadow-lift"
             >
               <span className="mb-1 grid size-[52px] place-items-center rounded-2xl border-[1.5px] border-accent-tint-border bg-accent-tint text-accent-deeper">
                 <Icon className="size-6" aria-hidden />

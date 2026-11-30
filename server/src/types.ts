@@ -70,12 +70,24 @@ export type DeliveryMethod = 'eSIM' | 'салон';
 
 export const DELIVERY_METHODS: readonly DeliveryMethod[] = ['eSIM', 'салон'];
 
+/**
+ * Предпочитаемый способ связи с покупателем по заказу. Приходит с витрины
+ * (опционально), по умолчанию — звонок.
+ */
+export type PreferredContact = 'whatsapp' | 'telegram' | 'max' | 'call';
+
+export const PREFERRED_CONTACTS: readonly PreferredContact[] = ['whatsapp', 'telegram', 'max', 'call'];
+
+export const DEFAULT_PREFERRED_CONTACT: PreferredContact = 'call';
+
 export interface CustomerInfo {
   name: string;
   phone: string;
   email: string;
   delivery: DeliveryMethod;
   city: string;
+  /** Канал связи; у старых заказов миграция проставляет 'call'. */
+  preferredContact: PreferredContact;
 }
 
 export type CartItemKind = 'number' | 'tariff';
@@ -101,6 +113,14 @@ export interface OrderItem extends CartItemInput {
   lineTotal: number;
 }
 
+/**
+ * Жизненный цикл заказа: `new` — ждёт обработки, `completed` — завершён и
+ * перенесён в историю. Других статусов пока нет.
+ */
+export type OrderStatus = 'new' | 'completed';
+
+export const ORDER_STATUSES: readonly OrderStatus[] = ['new', 'completed'];
+
 export interface Order {
   id: string;
   createdAt: string;
@@ -109,6 +129,10 @@ export interface Order {
   /** Итоговая сумма, ₽. */
   total: number;
   customer: CustomerInfo;
+  /** Статус; у старых заказов миграция проставляет 'new'. */
+  status: OrderStatus;
+  /** ISO-время завершения; null пока заказ не завершён. */
+  completedAt: string | null;
 }
 
 export interface AdminAccount {

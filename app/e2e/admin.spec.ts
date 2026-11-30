@@ -188,7 +188,7 @@ test.describe('Админка: доступ', () => {
       .toBeTruthy();
 
     const adminNav = page.getByRole('navigation', { name: 'Разделы админки' }).first();
-    await expect(adminNav.getByRole('link')).toHaveCount(5);
+    await expect(adminNav.getByRole('link')).toHaveCount(6);
 
     await page.getByRole('button', { name: /^Выйти/ }).first().click();
     await expect(page.getByRole('heading', { name: 'Вход в админ-панель' })).toBeVisible({
