@@ -1,0 +1,1 @@
+import{L as e,R as t,bn as n,vn as r,z as i}from"./index-mZ0VGpsk.js";var a=n(r(),1);function o(){!t.current&&e();let[n]=(0,a.useState)(i.current);return n}export{o as t};
