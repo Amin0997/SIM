@@ -22,7 +22,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
     ],
     "description": "Четыре девятки подряд — номер, который запоминают с первого раза.",
     "active": true,
-    "createdAt": "2025-02-04T10:00:00.000Z"
+    "createdAt": "2025-02-04T10:00:00.000Z",
+    "popular": true
   },
   {
     "id": "megafon-3333333",
@@ -40,7 +41,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
     ],
     "description": "Ровные тройки на eSIM: подключение за пять минут без визита в салон.",
     "active": true,
-    "createdAt": "2025-02-04T10:05:00.000Z"
+    "createdAt": "2025-02-04T10:05:00.000Z",
+    "popular": true
   },
   {
     "id": "megafon-0000000",
@@ -58,7 +60,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
     ],
     "description": "Круглый номер с четырьмя нулями — классика для бизнеса.",
     "active": true,
-    "createdAt": "2025-02-05T09:30:00.000Z"
+    "createdAt": "2025-02-05T09:30:00.000Z",
+    "popular": true
   },
   {
     "id": "megafon-2345678",
@@ -75,7 +78,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
     ],
     "description": "Лесенка 2-3-4-5-6-7-8: цифры идут по порядку.",
     "active": true,
-    "createdAt": "2025-02-06T12:10:00.000Z"
+    "createdAt": "2025-02-06T12:10:00.000Z",
+    "popular": false
   },
   {
     "id": "megafon-3003300",
@@ -91,7 +95,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
       "круглые"
     ],
     "active": true,
-    "createdAt": "2025-02-07T08:45:00.000Z"
+    "createdAt": "2025-02-07T08:45:00.000Z",
+    "popular": false
   },
   {
     "id": "megafon-2100000",
@@ -107,7 +112,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
       "нули"
     ],
     "active": true,
-    "createdAt": "2025-02-07T13:20:00.000Z"
+    "createdAt": "2025-02-07T13:20:00.000Z",
+    "popular": false
   },
   {
     "id": "megafon-7777888",
@@ -123,7 +129,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
       "восьмёрки"
     ],
     "active": true,
-    "createdAt": "2025-02-08T11:00:00.000Z"
+    "createdAt": "2025-02-08T11:00:00.000Z",
+    "popular": false
   },
   {
     "id": "megafon-4004004",
@@ -140,7 +147,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
     ],
     "description": "Зеркальный палиндром: одинаково читается в обе стороны.",
     "active": true,
-    "createdAt": "2025-02-09T09:15:00.000Z"
+    "createdAt": "2025-02-09T09:15:00.000Z",
+    "popular": false
   },
   {
     "id": "megafon-5005005",
@@ -156,7 +164,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
       "пятёрки"
     ],
     "active": true,
-    "createdAt": "2025-02-09T14:40:00.000Z"
+    "createdAt": "2025-02-09T14:40:00.000Z",
+    "popular": false
   },
   {
     "id": "megafon-1001001",
@@ -172,7 +181,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
       "круглые"
     ],
     "active": true,
-    "createdAt": "2025-02-10T10:05:00.000Z"
+    "createdAt": "2025-02-10T10:05:00.000Z",
+    "popular": false
   },
   {
     "id": "megafon-2002002",
@@ -188,7 +198,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
       "палиндром"
     ],
     "active": true,
-    "createdAt": "2025-02-10T15:30:00.000Z"
+    "createdAt": "2025-02-10T15:30:00.000Z",
+    "popular": false
   },
   {
     "id": "megafon-3003003",
@@ -204,7 +215,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
       "тройки"
     ],
     "active": true,
-    "createdAt": "2025-02-11T09:00:00.000Z"
+    "createdAt": "2025-02-11T09:00:00.000Z",
+    "popular": false
   },
   {
     "id": "megafon-4565432",
@@ -220,7 +232,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
       "лесенка"
     ],
     "active": true,
-    "createdAt": "2025-02-11T16:10:00.000Z"
+    "createdAt": "2025-02-11T16:10:00.000Z",
+    "popular": false
   },
   {
     "id": "megafon-1232123",
@@ -236,7 +249,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
       "палиндром"
     ],
     "active": true,
-    "createdAt": "2025-02-12T08:25:00.000Z"
+    "createdAt": "2025-02-12T08:25:00.000Z",
+    "popular": false
   },
   {
     "id": "megafon-8800880",
@@ -252,7 +266,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
       "круглые"
     ],
     "active": true,
-    "createdAt": "2025-02-12T13:00:00.000Z"
+    "createdAt": "2025-02-12T13:00:00.000Z",
+    "popular": false
   },
   {
     "id": "megafon-7000707",
@@ -268,7 +283,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
       "повторяющиеся цифры"
     ],
     "active": true,
-    "createdAt": "2025-02-13T10:45:00.000Z"
+    "createdAt": "2025-02-13T10:45:00.000Z",
+    "popular": false
   },
   {
     "id": "megafon-1112233",
@@ -284,7 +300,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
       "пары"
     ],
     "active": true,
-    "createdAt": "2025-02-13T15:15:00.000Z"
+    "createdAt": "2025-02-13T15:15:00.000Z",
+    "popular": false
   },
   {
     "id": "megafon-5555555",
@@ -300,7 +317,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
       "повторяющиеся цифры"
     ],
     "active": true,
-    "createdAt": "2025-02-14T09:35:00.000Z"
+    "createdAt": "2025-02-14T09:35:00.000Z",
+    "popular": false
   },
   {
     "id": "megafon-7777777",
@@ -318,7 +336,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
     ],
     "description": "Самый статусный номер каталога: семь семёрок подряд.",
     "active": true,
-    "createdAt": "2025-02-14T12:00:00.000Z"
+    "createdAt": "2025-02-14T12:00:00.000Z",
+    "popular": true
   },
   {
     "id": "megafon-9034217",
@@ -333,7 +352,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
       "обычный номер"
     ],
     "active": true,
-    "createdAt": "2025-02-15T11:20:00.000Z"
+    "createdAt": "2025-02-15T11:20:00.000Z",
+    "popular": false
   },
   {
     "id": "megafon-6403825",
@@ -348,7 +368,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
       "обычный номер"
     ],
     "active": true,
-    "createdAt": "2025-02-15T14:00:00.000Z"
+    "createdAt": "2025-02-15T14:00:00.000Z",
+    "popular": false
   },
   {
     "id": "megafon-2087361",
@@ -363,7 +384,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
       "обычный номер"
     ],
     "active": true,
-    "createdAt": "2025-02-16T09:10:00.000Z"
+    "createdAt": "2025-02-16T09:10:00.000Z",
+    "popular": false
   },
   {
     "id": "megafon-4012345",
@@ -379,7 +401,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
       "лесенка"
     ],
     "active": true,
-    "createdAt": "2025-02-16T13:45:00.000Z"
+    "createdAt": "2025-02-16T13:45:00.000Z",
+    "popular": false
   },
   {
     "id": "megafon-6789012",
@@ -395,7 +418,8 @@ export const SEED_NUMBERS: PhoneNumber[] = [
       "бюджетный"
     ],
     "active": true,
-    "createdAt": "2025-02-17T10:30:00.000Z"
+    "createdAt": "2025-02-17T10:30:00.000Z",
+    "popular": false
   }
 ];
 

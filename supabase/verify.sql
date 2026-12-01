@@ -1,4 +1,4 @@
-﻿-- ============================================================================
+-- ============================================================================
 -- MegaTon — read-only проверка состояния базы после деплоя.
 -- ----------------------------------------------------------------------------
 -- Запуск на удалённом проекте:
@@ -92,3 +92,23 @@ select table_name
 
 -- 10. Админ добавлен (ожидается 1 строка после шага README).
 select id, email, created_at from public.admin_users order by created_at;
+
+-- 11. Признак «популярный номер недели» (миграция 20261201090000_number_popular.sql
+--     + seed): колонка есть, популярных из seed — 4 (все активны).
+select 'numbers.popular column' as metric,
+       count(*) as actual,
+       1 as expected
+  from information_schema.columns
+ where table_schema = 'public'
+   and table_name = 'numbers'
+   and column_name = 'popular'
+union all
+select 'popular_numbers', count(*), 4 from public.numbers where popular
+union all
+select 'popular_numbers_active', count(*), 4 from public.numbers where popular and active;
+
+-- 11.1. Какие именно номера отмечены популярными (ожидается 4 строки).
+select id, number, active, popular
+  from public.numbers
+ where popular
+ order by id;

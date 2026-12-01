@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Pencil, Plus, RotateCcw, Search, Smartphone, Trash2 } from 'lucide-react';
+import { Flame, Pencil, Plus, RotateCcw, Search, Smartphone, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -53,6 +53,7 @@ export default function AdminNumbersPage() {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<StatusFilter>('all');
   const [category, setCategory] = useState<CategoryFilter>('all');
+  const [popularOnly, setPopularOnly] = useState(false);
   const [sort, setSort] = useState<AdminSort>('newest');
   const [pendingDelete, setPendingDelete] = useState<PhoneNumber | null>(null);
   const [pendingToggleId, setPendingToggleId] = useState<string | null>(null);
@@ -66,6 +67,7 @@ export default function AdminNumbersPage() {
       if (status === 'active' && !numberDoc.active) return false;
       if (status === 'inactive' && numberDoc.active) return false;
       if (category !== 'all' && numberDoc.category !== category) return false;
+      if (popularOnly && !numberDoc.popular) return false;
       if (!q) return true;
       const byDigits = digitsQuery.length > 0 && numberDoc.digits.includes(digitsQuery);
       const byTags = numberDoc.tags.some((tag) => tag.toLowerCase().includes(q));
@@ -74,15 +76,18 @@ export default function AdminNumbersPage() {
       return byDigits || byTags || byCategory || byDescription;
     });
     return sortAdminNumbers(result, sort);
-  }, [items, query, status, category, sort]);
+  }, [items, query, status, category, popularOnly, sort]);
 
   const activeCount = items.filter((numberDoc) => numberDoc.active).length;
-  const hasFilters = query.trim() !== '' || status !== 'all' || category !== 'all';
+  const popularCount = items.filter((numberDoc) => numberDoc.popular).length;
+  const hasFilters =
+    query.trim() !== '' || status !== 'all' || category !== 'all' || popularOnly;
 
   function resetFilters() {
     setQuery('');
     setStatus('all');
     setCategory('all');
+    setPopularOnly(false);
   }
 
   async function handleToggle(numberDoc: PhoneNumber) {
@@ -119,7 +124,7 @@ export default function AdminNumbersPage() {
         description={
           numbers.isLoading
             ? 'Загружаем каталог с сервера…'
-            : `${items.length} ${pluralizeRu(items.length, ['номер', 'номера', 'номеров'])} в каталоге, ${activeCount} активных. Скидка в процентах и ручная цена сразу меняют цену на витрине.`
+            : `${items.length} ${pluralizeRu(items.length, ['номер', 'номера', 'номеров'])} в каталоге, ${activeCount} активных, ${popularCount} в подборке недели. Скидка в процентах и ручная цена сразу меняют цену на витрине.`
         }
       >
         <Link to="/admin/numbers/new" className={buttonVariants({ variant: 'primary' })}>
@@ -187,6 +192,17 @@ export default function AdminNumbersPage() {
                   ))}
                 </SelectContent>
               </Select>
+              <label className="col-span-2 flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-md border-[1.5px] border-line bg-canvas-alt px-3.5 text-sm font-bold text-ink-soft sm:col-span-1 sm:justify-start">
+                <span className="flex items-center gap-1.5">
+                  <Flame className="size-4 text-[#C77A10]" aria-hidden />
+                  Только популярные
+                </span>
+                <Switch
+                  checked={popularOnly}
+                  onCheckedChange={setPopularOnly}
+                  aria-label="Только популярные"
+                />
+              </label>
               {hasFilters ? (
                 <Button variant="ghost" onClick={resetFilters} className="col-span-2 sm:col-span-1">
                   <RotateCcw className="size-4" aria-hidden />
@@ -283,7 +299,15 @@ export default function AdminNumbersPage() {
                             </div>
                           </td>
                           <td className="px-3 py-3">
-                            <Badge variant="secondary">{CATEGORY_LABELS[numberDoc.category]}</Badge>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <Badge variant="secondary">{CATEGORY_LABELS[numberDoc.category]}</Badge>
+                              {numberDoc.popular ? (
+                                <Badge variant="mint" size="sm" className="gap-1">
+                                  <Flame aria-hidden />
+                                  Популярный
+                                </Badge>
+                              ) : null}
+                            </div>
                           </td>
                           <td className="px-3 py-3 text-right tabular-nums text-ink-soft">
                             {formatPrice(numberDoc.basePrice)}
@@ -370,6 +394,12 @@ export default function AdminNumbersPage() {
                           </p>
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                             <Badge variant="secondary">{CATEGORY_LABELS[numberDoc.category]}</Badge>
+                            {numberDoc.popular ? (
+                              <Badge variant="mint" size="sm" className="gap-1">
+                                <Flame aria-hidden />
+                                Популярный
+                              </Badge>
+                            ) : null}
                             {discount > 0 ? <Badge variant="discount">−{discount}%</Badge> : null}
                           </div>
                         </div>

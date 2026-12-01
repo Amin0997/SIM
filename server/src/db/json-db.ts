@@ -418,6 +418,9 @@ function normalizeNumber(raw: unknown): PhoneNumber | null {
     category: raw.category as PhoneNumber['category'],
     tags: Array.isArray(raw.tags) ? raw.tags.filter((tag): tag is string => typeof tag === 'string') : [],
     ...(typeof raw.description === 'string' ? { description: raw.description } : {}),
+    // Поле появилось вместе с блоком «Популярное на этой неделе»: у старых
+    // записей его нет — по умолчанию false (флаг не теряем, если true).
+    popular: raw.popular === true,
     active: raw.active !== false,
     createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
   };

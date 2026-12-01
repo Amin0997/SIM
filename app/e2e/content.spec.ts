@@ -2,12 +2,7 @@ import { expect, test } from './fixtures';
 
 const STOREFRONT_PAGES = ['/', '/numbers', '/tariffs', '/how', '/faq'] as const;
 
-const FORBIDDEN_PHRASES = [
-  'свободных номеров',
-  'Популярные номера',
-  'Пройти квиз',
-  'МегаФон Салон',
-] as const;
+const FORBIDDEN_PHRASES = ['свободных номеров', 'Пройти квиз', 'МегаФон Салон'] as const;
 
 const OTHER_OPERATORS = ['МТС', 'Билайн', 'Tele2', 'Тинькофф', 'Yota'] as const;
 
@@ -21,9 +16,7 @@ test.describe('Контент и бренд', () => {
     await expect(brand).toContainText('sim');
   });
 
-  test('нет запрещённых блоков (счётчики, популярные, квиз-кнопка, чужой бренд)', async ({
-    page,
-  }) => {
+  test('нет запрещённых блоков (счётчики, квиз-кнопка, чужой бренд)', async ({ page }) => {
     for (const path of STOREFRONT_PAGES) {
       await page.goto(path);
       const text = await page.locator('body').innerText();

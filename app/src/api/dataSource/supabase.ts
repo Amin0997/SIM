@@ -245,6 +245,7 @@ interface NumberRow {
   category: ApiNumber['category'];
   tags: string[] | null;
   description: string | null;
+  popular: boolean;
   active: boolean;
   created_at: string;
 }
@@ -263,6 +264,8 @@ function toApiNumber(row: NumberRow): ApiNumber {
     ...(row.description !== null && row.description !== ''
       ? { description: row.description }
       : {}),
+    // Колонка numbers.popular (миграция 20261201090000_number_popular.sql).
+    popular: Boolean(row.popular),
     active: row.active,
     createdAt: row.created_at,
     // GENERATED-колонка: цена со скидкой/manualPrice посчитана в БД.
@@ -512,6 +515,7 @@ export const supabaseDataSource: DataSource = {
       category: input.category,
       tags: input.tags,
       description: input.description && input.description.trim() !== '' ? input.description.trim() : null,
+      popular: input.popular,
       active: input.active,
     };
 
@@ -559,6 +563,7 @@ export const supabaseDataSource: DataSource = {
       patch.description =
         changes.description.trim() === '' ? null : changes.description.trim();
     }
+    if (changes.popular !== undefined) patch.popular = changes.popular;
     if (changes.active !== undefined) patch.active = changes.active;
 
     const { data, error } = await getSupabaseClient()

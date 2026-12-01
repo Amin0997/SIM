@@ -42,6 +42,11 @@ import { selectCartItems, clear as clearCart } from '@/features/cart/cartSlice';
 import { CHECKOUT_CITIES, DELIVERY_OPTIONS } from '@/features/storefront/constants';
 import { PreferredContactPicker } from '@/features/storefront/PreferredContactPicker';
 import { OrderSuccess } from '@/features/storefront/OrderSuccess';
+import {
+  CONTACT_HOURS,
+  CONTACT_PHONE_DISPLAY,
+  CONTACT_PHONE_TEL,
+} from '@/lib/constants';
 import { cn, formatPrice, pluralizeRu } from '@/lib/utils';
 
 const checkoutSchema = z.object({
@@ -568,7 +573,16 @@ export default function CheckoutPage() {
 
             <div className="mt-3 flex items-start gap-2.5 rounded-md border-[1.5px] border-line bg-surface px-4 py-3 text-[13.5px] font-semibold leading-relaxed text-ink-muted">
               <Phone className="mt-0.5 size-4 shrink-0 text-accent-dark" aria-hidden />
-              Поможем с оформлением: 8 800 550-05-00, ежедневно 8:00–22:00.
+              <span>
+                Поможем с оформлением:{' '}
+                <a
+                  href={`tel:${CONTACT_PHONE_TEL}`}
+                  className="font-bold text-ink-soft underline decoration-accent-tint-border underline-offset-4 transition-colors hover:text-accent-dark"
+                >
+                  {CONTACT_PHONE_DISPLAY}
+                </a>
+                , {CONTACT_HOURS}.
+              </span>
             </div>
           </aside>
         </form>

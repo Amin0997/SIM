@@ -39,6 +39,8 @@ export const numberFormSchema = z.object({
   tags: z.string(),
   description: z.string().max(600, 'Описание не длиннее 600 символов'),
   active: z.boolean(),
+  /** Популярный номер недели: показывается в блоке на главной. */
+  popular: z.boolean(),
 });
 
 export type NumberFormValues = z.infer<typeof numberFormSchema>;
@@ -52,6 +54,7 @@ export const EMPTY_NUMBER_FORM: NumberFormValues = {
   tags: '',
   description: '',
   active: true,
+  popular: false,
 };
 
 /** Форма ↔ PhoneNumber из API. */
@@ -65,6 +68,7 @@ export function numberToFormValues(numberDoc: PhoneNumber): NumberFormValues {
     tags: numberDoc.tags.join(', '),
     description: numberDoc.description ?? '',
     active: numberDoc.active,
+    popular: numberDoc.popular,
   };
 }
 
@@ -100,6 +104,7 @@ export function numberFormToPayload(values: NumberFormValues): NumberInput {
     tags: parseTags(values.tags),
     description: values.description.trim(),
     active: values.active,
+    popular: values.popular,
   };
 }
 
@@ -126,6 +131,7 @@ export function numberFormToPatch(
     patch.description = payload.description;
   }
   if (current.active !== payload.active) patch.active = payload.active;
+  if (current.popular !== payload.popular) patch.popular = payload.popular;
 
   return patch;
 }
@@ -269,7 +275,7 @@ function packageKey(pkg: TariffPackageFormValues): string {
 
 /* ------------------------------ сортировки ------------------------------- */
 
-/** Сортировка списка номеров в админке (популярности нет). */
+/** Сортировка списка номеров в админке. */
 export function sortAdminNumbers<T extends PhoneNumber>(items: T[], sort: AdminSort): T[] {
   const result = [...items];
   switch (sort) {

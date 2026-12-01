@@ -24,6 +24,8 @@ export function toPublicNumber(number: PhoneNumber): PublicNumber {
     category: number.category,
     tags: [...number.tags],
     ...(number.description !== undefined ? { description: number.description } : {}),
+    // У записей из очень старых db.json поля могло не быть — отдаём строго boolean.
+    popular: number.popular === true,
     active: number.active,
     createdAt: number.createdAt,
     finalPrice: finalNumberPrice(number),

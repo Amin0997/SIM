@@ -99,6 +99,12 @@ const numberFieldsSchema = z.strictObject({
   category: CATEGORY_ENUM,
   tags: tagsSchema.optional(),
   description: z.string().trim().max(600, 'Описание: не больше 600 символов').optional(),
+  /**
+   * Бейдж «популярный номер недели». Необязателен: при создании по умолчанию
+   * false (дефолт применяется в applyNumberDefaults, а не в схеме — иначе PATCH
+   * молча сбрасывал бы флаг).
+   */
+  popular: z.boolean({ error: 'popular: должно быть boolean' }).optional(),
   active: z.boolean({ error: 'active: должно быть boolean' }).optional(),
   /** Необязательный явный id (slug). Если не задан — генерируется из номера. */
   id: z.string().trim().min(2).max(60).optional(),
@@ -123,6 +129,7 @@ export interface NumberCreate {
   category: PhoneNumber['category'];
   tags: string[];
   description?: string;
+  popular: boolean;
   active: boolean;
   id?: string;
 }
@@ -137,6 +144,7 @@ export function applyNumberDefaults(input: z.infer<typeof numberCreateSchema>): 
     category: input.category as PhoneNumber['category'],
     tags: input.tags ?? [],
     ...(input.description !== undefined ? { description: input.description } : {}),
+    popular: input.popular ?? false,
     active: input.active ?? true,
     ...(input.id !== undefined ? { id: input.id } : {}),
   };
@@ -323,6 +331,7 @@ export const NUMBER_PATCH_FIELDS = [
   'category',
   'tags',
   'description',
+  'popular',
   'active',
 ] as const;
 

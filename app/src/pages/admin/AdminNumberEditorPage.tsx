@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Percent, Save, Smartphone, Tag, Trash2, Wand2 } from 'lucide-react';
+import { ArrowLeft, Flame, Percent, Save, Smartphone, Tag, Trash2, Wand2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
@@ -78,12 +78,25 @@ function NumberEditor({ id }: { id?: string }) {
     watch,
     setValue,
     setError,
+    reset,
     formState: { errors, isDirty },
   } = useForm<NumberFormValues>({
     resolver: zodResolver(numberFormSchema),
     defaultValues: initial ? numberToFormValues(initial) : EMPTY_NUMBER_FORM,
     mode: 'onBlur',
   });
+
+  /*
+   * Прямой заход/перезагрузка /admin/numbers/:id: номер грузится асинхронно,
+   * форма успевает инициализироваться с пустыми дефолтами. Когда данные пришли,
+   * один раз заполняем форму ими (если пользователь ещё не начал редактировать).
+   */
+  useEffect(() => {
+    if (!initial) return;
+    if (isDirty) return;
+    reset(numberToFormValues(initial));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initial?.id, reset]);
 
   const values = watch();
   const isSaving = createState.isLoading || updateState.isLoading;
@@ -140,6 +153,7 @@ function NumberEditor({ id }: { id?: string }) {
     category: values.category,
     tags: [],
     active: values.active,
+    popular: values.popular,
     createdAt: initial?.createdAt ?? new Date().toISOString(),
   };
 
@@ -315,6 +329,31 @@ function NumberEditor({ id }: { id?: string }) {
                         checked={field.value}
                         onCheckedChange={field.onChange}
                         aria-label="Номер активен"
+                      />
+                    )}
+                  />
+                </div>
+
+                <div className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-line bg-canvas/60 px-4 py-2.5">
+                  <div>
+                    <Label htmlFor="popular" className="flex cursor-pointer items-center gap-1.5">
+                      <Flame className="size-4 text-[#C77A10]" aria-hidden />
+                      Популярный на этой неделе
+                    </Label>
+                    <p className="text-xs text-ink-muted">
+                      Номер попадёт в блок «Популярные номера этой недели» на главной странице
+                      витрины — сразу после сохранения.
+                    </p>
+                  </div>
+                  <Controller
+                    control={control}
+                    name="popular"
+                    render={({ field }) => (
+                      <Switch
+                        id="popular"
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        aria-label="Популярный на этой неделе"
                       />
                     )}
                   />
@@ -508,6 +547,12 @@ function NumberEditor({ id }: { id?: string }) {
                 ) : (
                   <Badge variant="danger">Скрыт</Badge>
                 )}
+                {values.popular ? (
+                  <Badge variant="mint" className="gap-1">
+                    <Flame className="size-3.5" aria-hidden />
+                    Популярный
+                  </Badge>
+                ) : null}
               </div>
               {isDirty ? (
                 <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800">

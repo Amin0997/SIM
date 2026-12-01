@@ -45,6 +45,18 @@ describe('сиды', () => {
     }
     assert.ok(SEED_TARIFFS.some((t) => t.popular), 'должны быть тарифы-хиты');
   });
+
+  it('у номеров есть boolean popular, популярных 4–6 и все они активны', async () => {
+    for (const number of SEED_NUMBERS) {
+      assert.equal(typeof number.popular, 'boolean', `у ${number.id} popular должен быть boolean`);
+      if (number.popular) assert.equal(number.active, true, `${number.id} популярен, но не активен`);
+    }
+    const popular = SEED_NUMBERS.filter((number) => number.popular);
+    assert.ok(
+      popular.length >= 4 && popular.length <= 6,
+      `популярных номеров должно быть 4–6, сейчас ${popular.length}`,
+    );
+  });
 });
 
 describe('db.json на диске', () => {
@@ -92,10 +104,11 @@ describe('persistence после перезапуска', () => {
 
     const created = await agent
       .post('/api/numbers')
-      .send({ number: '+7 999 000-11-22', basePrice: 3000, discountPercent: 10, category: 'красивые', tags: 'тест, persist' })
+      .send({ number: '+7 999 000-11-22', basePrice: 3000, discountPercent: 10, category: 'красивые', tags: 'тест, persist', popular: true })
       .expect(201);
     createdNumberId = created.body.id as string;
     assert.deepEqual(created.body.tags, ['тест', 'persist']);
+    assert.equal(created.body.popular, true);
 
     const order = await request(ctx.app)
       .post('/api/orders')
@@ -118,6 +131,7 @@ describe('persistence после перезапуска', () => {
     const fromPublic = await request(ctx.app).get(`/api/numbers/${createdNumberId}`);
     assert.equal(fromPublic.status, 200);
     assert.equal(fromPublic.body.number, '+7 999 000-11-22');
+    assert.equal(fromPublic.body.popular, true, 'popular переживает рестарт');
 
     // токен старых сессий тоже валиден после рестарта (секрет сохраняется в data/.secret)
     const orders = await ctx.authAgent(token).get('/api/orders');
@@ -264,6 +278,7 @@ describe('устойчивость хранилища', () => {
         manualPrice: null,
         category: 'зеркальные',
         tags: ['legacy'],
+        popular: false,
         active: true,
         createdAt: new Date().toISOString(),
       });
@@ -274,6 +289,7 @@ describe('устойчивость хранилища', () => {
     const legacy = numbers.find((n) => n.id === 'legacy-1');
     assert.ok(legacy);
     legacy.format = 'eSIM'; // как это выглядело в старой версии
+    delete legacy.popular; // поля popular в старой версии ещё не было
     (raw.tariffs as Array<Record<string, unknown>>)[0]!.formats = ['eSIM', 'салон'];
     await writeFile(ctx.dbFile, JSON.stringify(raw), 'utf8');
 
@@ -281,6 +297,7 @@ describe('устойчивость хранилища', () => {
     const res = await request(ctx.app).get('/api/numbers/legacy-1');
     assert.equal(res.status, 200);
     assert.ok(!('format' in res.body));
+    assert.equal(res.body.popular, false, 'старой записи без popular подставляется false');
 
     const stored = await readFile(ctx.dbFile, 'utf8');
     assert.ok(!stored.includes('"format"'), 'format должен быть вырезан из файла при миграции');

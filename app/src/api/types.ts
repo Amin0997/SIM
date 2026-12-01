@@ -41,6 +41,8 @@ export interface NumberInput {
   manualPrice: number | null;
   tags: string[];
   description?: string;
+  /** Бейдж «популярный номер недели» (в админке — переключатель). */
+  popular: boolean;
   active: boolean;
 }
 

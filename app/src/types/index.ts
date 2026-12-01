@@ -31,6 +31,11 @@ export interface PhoneNumber {
   category: NumberCategory;
   tags: string[];
   description?: string;
+  /**
+   * Бейдж «популярный номер недели»: true — номер показывается в блоке
+   * «Популярное на этой неделе» на витрине. Это метка, а не сортировка.
+   */
+  popular: boolean;
   active: boolean;
   /** ISO-строка. */
   createdAt: string;

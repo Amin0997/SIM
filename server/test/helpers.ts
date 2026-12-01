@@ -113,6 +113,7 @@ export const sampleNumber = {
   category: 'красивые',
   tags: ['лесенка', 'тест'],
   description: 'Номер из теста API',
+  popular: false,
   active: true,
 };
 

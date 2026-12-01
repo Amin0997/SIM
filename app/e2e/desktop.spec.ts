@@ -9,7 +9,7 @@ test.describe('Desktop-лейаут', () => {
     const nav = page.getByRole('navigation', { name: 'Основная навигация' });
     await expect(nav).toBeVisible();
     await expect(nav.getByRole('link')).toHaveCount(5);
-    await expect(page.getByRole('link', { name: '8 800 550-05-00' }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: '+7 938 311-11-38' }).first()).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Мобильная навигация' })).toBeHidden();
   });
 

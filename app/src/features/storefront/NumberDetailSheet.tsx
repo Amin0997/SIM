@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BadgeCheck,
   Check,
+  Flame,
   Info,
   Nfc,
   ShoppingBag,
@@ -58,6 +59,12 @@ export function NumberDetailSheet({ number, open, onOpenChange }: NumberDetailSh
             <SheetHeader className="border-b-[1.5px] border-line px-5 pb-5 pt-6 pr-16">
               <div className="flex flex-wrap items-center gap-1.5">
                 <Badge variant="secondary">{CATEGORY_LABELS[number.category]}</Badge>
+                {number.popular ? (
+                  <Badge variant="mint" className="gap-1">
+                    <Flame className="size-3.5" aria-hidden />
+                    Популярный
+                  </Badge>
+                ) : null}
                 {numberDiscountPercent(number) > 0 ? (
                   <Badge variant="discount">−{numberDiscountPercent(number)}%</Badge>
                 ) : null}

@@ -53,10 +53,14 @@ export const restDataSource: DataSource = {
   },
 
   createNumber(input: NumberInput, options = {}) {
+    // Тело POST — доменный NumberInput как есть: сервер принимает `popular`
+    // (необязателен, по умолчанию false) и возвращает его же в ответе.
     return apiRequest<ApiNumber>('/numbers', { method: 'POST', body: input, signal: options.signal });
   },
 
   updateNumber(id, changes: NumberPatch, options = {}) {
+    // PATCH — только изменённые поля: `popular: boolean` переключает бейдж,
+    // не передан — сервер оставляет прежнее значение.
     return apiRequest<ApiNumber>(`/numbers/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: changes,

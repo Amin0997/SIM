@@ -1,4 +1,4 @@
-﻿import { Check, Info, Plus } from 'lucide-react';
+import { Check, Flame, Info, Plus } from 'lucide-react';
 import type { PhoneNumber } from '@/types';
 import { Button } from '@/components/ui/button';
 import { DigitsHighlight } from '@/components/site/DigitsHighlight';
@@ -51,10 +51,16 @@ export function NumberCard({
         className,
       )}
     >
-      <div className="flex min-h-[22px] items-center gap-2">
+      <div className="flex min-h-[22px] flex-wrap items-center gap-x-2 gap-y-1.5">
         <span className="inline-flex items-center gap-1 rounded-pill bg-accent-tint px-2 py-[3px] text-[12px] font-extrabold tracking-[0.01em] text-accent-deeper">
           {CATEGORY_LABELS[number.category]}
         </span>
+        {number.popular ? (
+          <span className="inline-flex items-center gap-1 rounded-pill bg-[#FFEFD6] px-2 py-[3px] text-[10.5px] font-extrabold uppercase tracking-[0.04em] text-[#9A5B00]">
+            <Flame className="size-3" strokeWidth={2.6} aria-hidden />
+            Популярный
+          </span>
+        ) : null}
         {isHit ? (
           <span className="rounded-pill bg-accent-deeper px-2 py-[3px] text-[10.5px] font-extrabold uppercase tracking-[0.05em] text-white">
             Хит

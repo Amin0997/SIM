@@ -1,4 +1,4 @@
-﻿import { Check, Flame, Info, MessageCircle, Phone, Plus, ShoppingBag, Wifi } from 'lucide-react';
+import { Check, Flame, Info, MessageCircle, Phone, Plus, ShoppingBag, Wifi } from 'lucide-react';
 import type { Tariff } from '@/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -53,10 +53,13 @@ export function TariffCard({ tariff, onDetails, className }: TariffCardProps) {
 
       <div className="mb-3.5 flex items-center justify-between gap-2.5 pt-1.5">
         <span className="flex min-w-0 items-center gap-2">
-          <span className="grid size-[38px] shrink-0 place-items-center rounded-[13px] bg-[linear-gradient(160deg,#3FC57F,#007A3D)] text-[13px] font-extrabold text-white">
-            МФ
+          <span
+            aria-hidden
+            className="grid size-[38px] shrink-0 place-items-center rounded-[13px] bg-[linear-gradient(160deg,#3FC57F,#007A3D)] text-[15px] font-extrabold text-white"
+          >
+            M
           </span>
-          <span className="truncate text-[14.5px] font-bold text-ink-muted">МегаФон</span>
+          <span className="truncate text-[14.5px] font-bold text-ink-muted">MegaTonSim</span>
         </span>
         {tariff.popular ? (
           <Badge variant="mint" size="sm" className="gap-1">

@@ -87,7 +87,7 @@ export function buildCartLines(
         id: tariff.id,
         qty: item.qty,
         title: tariff.name,
-        subtitle: 'Тариф МегаФон',
+        subtitle: 'Тариф MegaTonSim',
         unitPrice: tariff.price,
         total: tariff.price * item.qty,
         tariff,

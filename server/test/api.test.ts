@@ -146,15 +146,20 @@ describe('номера: публичные GET', () => {
     assert.equal(res.body.items.length, 24);
   });
 
-  it('в номерах НЕТ поля format и нет популярности; finalPrice считает скидку', async () => {
+  it('в номерах нет format/popularity, есть boolean popular; finalPrice считает скидку', async () => {
     const res = await request(ctx.app).get('/api/numbers');
+    assert.equal(res.status, 200);
     for (const item of res.body.items) {
       assert.ok(!('format' in item), `у ${item.id} лишнее поле format`);
       assert.ok(!('formats' in item), `у ${item.id} лишнее поле formats`);
       assert.ok(!('popularity' in item), `у ${item.id} лишнее поле popularity`);
+      assert.equal(typeof item.popular, 'boolean', `у ${item.id} popular должен быть boolean`);
       const expected = item.manualPrice ?? Math.round(item.basePrice * (1 - item.discountPercent / 100));
       assert.equal(item.finalPrice, expected);
     }
+    // В сидах 4 «популярных номера недели».
+    const popular = (res.body.items as Array<{ id: string; popular: boolean }>).filter((n) => n.popular);
+    assert.equal(popular.length, 4, `популярных номеров в сидах: ${popular.map((n) => n.id).join(', ')}`);
   });
 
   it('фильтр category=зеркальные возвращает только зеркальные', async () => {
@@ -229,9 +234,49 @@ describe('номера: CRUD админки', () => {
     assert.equal(res.body.digits, '9661234567');
     assert.equal(res.body.suffix, '4567');
     assert.equal(res.body.finalPrice, 6000); // 7500 * 0.8
+    assert.equal(res.body.popular, false, 'без popular при создании по умолчанию false');
     assert.ok(!('format' in res.body));
     createdId = res.body.id as string;
     assert.ok(createdId.startsWith('megafon-'));
+  });
+
+  it('popular номера: создаётся true, патчится и не сбрасывается чужим патчем', async () => {
+    // Создание с popular: true.
+    const created = await ctx
+      .authAgent(token)
+      .post('/api/numbers')
+      .send({ number: '+7 964 000-00-07', basePrice: 5000, category: 'красивые', popular: true });
+    assert.equal(created.status, 201);
+    assert.equal(created.body.popular, true);
+    const id = created.body.id as string;
+
+    // Публичное чтение отдаёт флаг.
+    const fromPublic = await request(ctx.app).get(`/api/numbers/${id}`);
+    assert.equal(fromPublic.status, 200);
+    assert.equal(fromPublic.body.popular, true);
+
+    // Патч другого поля не сбрасывает popular.
+    const other = await ctx.authAgent(token).patch(`/api/numbers/${id}`).send({ tags: ['неделя'] });
+    assert.equal(other.status, 200);
+    assert.equal(other.body.popular, true, 'popular не должен сбрасываться в false');
+
+    // Явное переключение флага работает.
+    const off = await ctx.authAgent(token).patch(`/api/numbers/${id}`).send({ popular: false });
+    assert.equal(off.status, 200);
+    assert.equal(off.body.popular, false);
+
+    // popular — самостоятельное поле патча (не «пустое тело»).
+    const on = await ctx.authAgent(token).patch(`/api/numbers/${id}`).send({ popular: true });
+    assert.equal(on.status, 200);
+    assert.equal(on.body.popular, true);
+
+    // Список (в т.ч. с фильтром active) содержит флаг.
+    const list = await request(ctx.app).get('/api/numbers').query({ active: 'true' });
+    const fromList = (list.body.items as Array<{ id: string; popular: boolean }>).find((n) => n.id === id);
+    assert.ok(fromList, 'созданный номер должен быть в списке');
+    assert.equal(fromList.popular, true);
+
+    await ctx.authAgent(token).delete(`/api/numbers/${id}`);
   });
 
   it('POST /api/numbers с дублирующимися цифрами -> 409', async () => {

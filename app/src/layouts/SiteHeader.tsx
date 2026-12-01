@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useAppDispatch } from '@/app/hooks';
 import { useCartLines } from '@/api/hooks';
 import { openCart } from '@/features/ui/uiSlice';
-import { CONTACT_PHONE_DISPLAY, CONTACT_PHONE_TEL, MAIN_NAV } from '@/lib/constants';
+import { CONTACT_HOURS, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_TEL, MAIN_NAV } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 
 /** Кнопка корзины в шапке: зелёная pill с счётчиком в светлой «таблетке». */
@@ -97,7 +97,7 @@ export function SiteHeader() {
               <span className="whitespace-nowrap text-base font-extrabold">
                 {CONTACT_PHONE_DISPLAY}
               </span>
-              <span className="text-[12.5px] font-semibold text-ink-muted">звонок бесплатный</span>
+              <span className="text-[12.5px] font-semibold text-ink-muted">{CONTACT_HOURS}</span>
             </span>
           </a>
           <CartButton />

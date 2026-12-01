@@ -4,7 +4,8 @@
  * Отличия от прежней модели (требование заказчика):
  *  - поле `format` у PhoneNumber и `formats` у Tariff УДАЛЕНО: любой номер/тариф
  *    доступен и как eSIM, и в салоне;
- *  - у PhoneNumber нет поля `popularity` — сортировки/фильтра по популярности нет;
+ *  - у PhoneNumber есть `popular: boolean` — бейдж «популярный номер недели»
+ *    (витрина показывает по нему отдельный блок). Сортировки по популярности нет;
  *  - у Tariff остаётся `popular: boolean` — это бейдж «хит», а не сортировка.
  *
  * Единственный оператор — МегаФон, поэтому поля `operator` нет.
@@ -32,6 +33,11 @@ export interface PhoneNumber {
   category: NumberCategory;
   tags: string[];
   description?: string;
+  /**
+   * Бейдж «популярный номер недели»: true — номер попадает в блок «Популярное
+   * на этой неделе» на витрине. Это метка, а не сортировка.
+   */
+  popular: boolean;
   active: boolean;
   /** ISO-строка. */
   createdAt: string;

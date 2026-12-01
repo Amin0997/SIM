@@ -1,4 +1,4 @@
-﻿import type { DeliveryMethod } from '@/types';
+import type { DeliveryMethod } from '@/types';
 import { CONTACT_EMAIL, CONTACT_PHONE_DISPLAY } from '@/lib/constants';
 
 /** Быстрые подсказки для подбора номера на главной. */
@@ -168,7 +168,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
   {
     id: 'support',
     question: 'Как связаться с поддержкой?',
-    answer: `Позвоните на ${CONTACT_PHONE_DISPLAY} — бесплатно по России, ежедневно с 8:00 до 22:00. Или напишите на ${CONTACT_EMAIL}: ответим в течение рабочего дня.`,
+    answer: `Позвоните на ${CONTACT_PHONE_DISPLAY} — ежедневно с 8:00 до 22:00. Или напишите на ${CONTACT_EMAIL}: ответим в течение рабочего дня. Мы также на связи в Max, VK и Telegram — ссылки в футере сайта.`,
   },
 ] as const;
 

@@ -1,4 +1,4 @@
-﻿import { Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
@@ -17,6 +17,7 @@ import { Section, SectionHeading } from '@/components/site/Section';
 import { Reveal, StaggerList } from '@/components/site/motion';
 import { CtaBanner } from '@/components/site/CtaBanner';
 import { NumberFinder } from '@/features/storefront/NumberFinder';
+import { PopularNumbersSection } from '@/features/storefront/PopularNumbersSection';
 import { GUARANTEES, HOW_STEPS } from '@/features/storefront/constants';
 import { formatGb, formatMinutes, tariffInternet, tariffMinutes } from '@/features/storefront/tariff-utils';
 import { useAppSelector } from '@/app/hooks';
@@ -370,6 +371,7 @@ export default function HomePage() {
     <div>
       <Hero />
       <NumberFinder />
+      <PopularNumbersSection />
       <StepsSection />
       <TariffTeaser />
       <GuaranteesSection />

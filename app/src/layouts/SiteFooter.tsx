@@ -1,15 +1,19 @@
 import { Link } from 'react-router-dom';
 import { Info, Mail, MapPin, Phone } from 'lucide-react';
 import { Brand } from '@/components/brand/Brand';
+import { MessengerLinks } from '@/components/site/MessengerLinks';
 import {
   BRAND_NAME,
   BRAND_SUFFIX,
   BRAND_TAGLINE,
   COMPANY,
   CONTACT_EMAIL,
+  CONTACT_HOURS,
   CONTACT_PHONE_DISPLAY,
   CONTACT_PHONE_TEL,
   MAIN_NAV,
+  SECOND_PHONE_DISPLAY,
+  SECOND_PHONE_TEL,
 } from '@/lib/constants';
 
 const CATALOG_LINKS = [
@@ -38,9 +42,18 @@ export function SiteFooter() {
             </a>
             <p className="mt-0.5 flex items-center gap-2 text-sm font-semibold text-footer-dim">
               <Phone className="size-4 shrink-0" aria-hidden />
-              ежедневно 8:00–22:00
+              {CONTACT_HOURS}
             </p>
-            <div className="mt-4 flex flex-col gap-1 text-[15px] text-footer-muted">
+            <a
+              href={`tel:${SECOND_PHONE_TEL}`}
+              className="mt-1.5 inline-flex min-h-10 items-center gap-2 text-[16.5px] font-bold text-footer-text transition-colors duration-150 hover:text-footer-link-hover"
+              aria-label={`Второй телефон: ${SECOND_PHONE_DISPLAY}`}
+            >
+              <Phone className="size-[15px] shrink-0 text-brand-400" aria-hidden />
+              {SECOND_PHONE_DISPLAY}
+              <span className="text-[12.5px] font-semibold text-footer-dim">городской</span>
+            </a>
+            <div className="mt-3 flex flex-col gap-1 text-[15px] text-footer-muted">
               <a
                 href={`mailto:${CONTACT_EMAIL}`}
                 className="inline-flex min-h-11 items-center gap-2 hover:text-footer-link-hover"
@@ -53,6 +66,7 @@ export function SiteFooter() {
                 {COMPANY.address}
               </span>
             </div>
+            <MessengerLinks className="mt-6" />
           </div>
 
           <nav aria-label="Каталог">

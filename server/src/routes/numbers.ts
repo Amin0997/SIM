@@ -19,7 +19,7 @@ import { requireAdmin } from './middleware/auth.js';
  * DELETE /api/numbers/:id                         — админ (Bearer)
  *
  * Поля format/formats в модели нет: номер доступен и как eSIM, и в салоне.
- * Сортировки/фильтра по популярности нет.
+ * Признак popular — бейдж «популярный номер недели» (не сортировка).
  */
 export function createNumbersRouter(deps: AppDeps): Router {
   const router = Router();
@@ -87,6 +87,7 @@ export function createNumbersRouter(deps: AppDeps): Router {
           category: input.category as PhoneNumber['category'],
           tags: input.tags,
           ...(input.description ? { description: input.description } : {}),
+          popular: input.popular,
           active: input.active,
           createdAt: new Date().toISOString(),
         };
@@ -136,6 +137,7 @@ export function createNumbersRouter(deps: AppDeps): Router {
           manualPrice: patch.manualPrice !== undefined ? patch.manualPrice : current.manualPrice,
           category: patch.category !== undefined ? (patch.category as PhoneNumber['category']) : current.category,
           tags: patch.tags !== undefined ? patch.tags : current.tags,
+          popular: patch.popular !== undefined ? patch.popular : current.popular,
           active: patch.active !== undefined ? patch.active : current.active,
         };
         if (patch.description !== undefined) {
