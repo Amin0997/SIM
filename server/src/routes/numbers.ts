@@ -62,6 +62,7 @@ export function createNumbersRouter(deps: AppDeps): Router {
     try {
       const parsed = validate(numberCreateSchema, req.body ?? {});
       const input = applyNumberDefaults(parsed);
+      assertCategoryExists(deps, input.category);
       const created = await deps.db.mutate((db) => {
         const digits = input.number;
         if (db.numbers.some((n) => n.digits === digits)) {
@@ -104,6 +105,7 @@ export function createNumbersRouter(deps: AppDeps): Router {
   router.patch('/:id', requireAdmin(deps), async (req, res, next) => {
     try {
       const patch = validatePatch(numberUpdateSchema, req.body ?? {}, { allowed: NUMBER_PATCH_FIELDS });
+      if (patch.category !== undefined) assertCategoryExists(deps, patch.category);
       const updated = await deps.db.mutate((db) => {
         const index = db.numbers.findIndex((n) => n.id === req.params.id);
         if (index === -1) throw ApiError.notFound(`Номер ${req.params.id} не найден`);
@@ -171,6 +173,23 @@ export function createNumbersRouter(deps: AppDeps): Router {
   // ВНИМАНИЕ: сюда нельзя ставить router.use(...) без пути — он перехватит все
   // запросы и «подвесит» их. Мутирующие методы защищены requireAdmin поштучно.
   return router;
+}
+
+/**
+ * Категория номера должна существовать в справочнике: иначе админ увидит
+ * понятную ошибку, а не «номер в никуда». Проверка нужна и при создании,
+ * и при смене категории (PATCH).
+ */
+function assertCategoryExists(deps: AppDeps, name: string): void {
+  const exists = deps.db.db.categories.some((category) => category.name === name);
+  if (!exists) {
+    throw new ApiError(
+      400,
+      'VALIDATION_ERROR',
+      `Категория «${name}» не найдена. Сначала добавьте её в разделе «Категории».`,
+      [{ path: 'category', message: 'Сначала добавьте категорию' }],
+    );
+  }
 }
 
 function findNumber(deps: AppDeps, id: string): PhoneNumber {

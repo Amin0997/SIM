@@ -32,7 +32,6 @@ import { NumberCard } from '@/features/storefront/NumberCard';
 import { NumberDetailSheet } from '@/features/storefront/NumberDetailSheet';
 import {
   DEFAULT_NUMBER_SORT,
-  NUMBER_CATEGORY_FILTERS,
   NUMBER_SORT_LABELS,
   NUMBER_SORT_OPTIONS,
   normalizeDigits,
@@ -40,10 +39,11 @@ import {
   sortNumbers,
   type NumberSort,
 } from '@/features/storefront/number-utils';
-import { useActiveNumbers } from '@/api/hooks';
+import { useActiveNumbers, useCategories } from '@/api/hooks';
 import { ServerUnavailable } from '@/components/site/ServerUnavailable';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
+  categoryLabel,
   cn,
   finalNumberPrice,
   formatPrice,
@@ -75,6 +75,14 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
 export default function NumbersPage() {
   const [searchParams] = useSearchParams();
   const { items: numbers, isLoading, isError, errorMessage, refetch, isFetching } = useActiveNumbers();
+  const { items: categories } = useCategories();
+  const categoryFilters = useMemo(
+    () => [
+      { value: 'all' as const, label: 'Все' },
+      ...categories.map((item) => ({ value: item.name, label: item.name })),
+    ],
+    [categories],
+  );
 
   const [query, setQuery] = useState(() => normalizeDigits(searchParams.get('digits') ?? ''));
   const [category, setCategory] = useState<NumberCategory | 'all'>('all');
@@ -194,7 +202,7 @@ export default function NumbersPage() {
     chips.push({ key: 'query', label: `Цифры: ${query}`, onRemove: () => changeQuery('') });
   }
   if (category !== 'all') {
-    const label = NUMBER_CATEGORY_FILTERS.find((item) => item.value === category)?.label ?? category;
+    const label = categoryLabel(category);
     chips.push({ key: 'category', label, onRemove: () => changeCategory('all') });
   }
   if (priceRange[0] !== PRICE_MIN || priceRange[1] !== PRICE_MAX) {
@@ -217,7 +225,7 @@ export default function NumbersPage() {
       <PageHero
         eyebrow="Каталог номеров"
         title="Номера МегаФона"
-        description="Красивые, зеркальные и простые номера с подключением eSIM за 5 минут или выдачей в салоне. Номер — основной продукт, тариф подключите следующим шагом."
+        description="Номера МегаФона по категориям — с подключением eSIM за 5 минут или выдачей в салоне. Номер — основной продукт, тариф подключите следующим шагом."
         badges={['Только МегаФон', 'eSIM или салон', 'Возврат 14 дней']}
         actions={
           <Link to="/tariffs" className={cn(buttonVariants({ variant: 'ghost' }))}>
@@ -278,7 +286,7 @@ export default function NumbersPage() {
               <div className="grid gap-2.5">
                 <Label>Категория</Label>
                 <div className="grid grid-cols-2 gap-2" role="group" aria-label="Категория номера">
-                  {NUMBER_CATEGORY_FILTERS.map((item) => (
+                  {categoryFilters.map((item) => (
                     <button
                       key={item.value}
                       type="button"
@@ -291,7 +299,7 @@ export default function NumbersPage() {
                           : 'border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-ink',
                       )}
                     >
-                      {item.label}
+                      {categoryLabel(item.label)}
                     </button>
                   ))}
                 </div>
@@ -434,7 +442,7 @@ export default function NumbersPage() {
                 className="mt-4"
                 icon={SearchX}
                 title="Ничего не нашлось"
-                description="Попробуйте изменить цифры или сбросить фильтры — в каталоге есть красивые, зеркальные и простые номера."
+                description="Попробуйте изменить цифры или сбросить фильтры — выберите категорию и цену."
                 action={
                   <Button onClick={resetFilters}>
                     <RotateCcw className="size-[18px]" aria-hidden />

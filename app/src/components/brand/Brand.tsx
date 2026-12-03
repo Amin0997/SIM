@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { Smartphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { BRAND_NAME, BRAND_SUFFIX } from '@/lib/constants';
 
@@ -12,8 +11,8 @@ interface BrandProps {
 }
 
 /**
- * Логотип-плейсхолдер + вордмарк старого сайта:
- * зелёный закруглённый квадрат 40×40 (radius 13) и «MegaTon» + «sim» надстрочником.
+ * Логотип MegaTon (SIM-карта, logo.png) + вордмарк: «MegaTon» + «sim»
+ * надстрочником. Тот же файл используется в футере, карточках тарифов и фавиконе.
  */
 export function Brand({ className, iconClassName, textClassName, inverse = false }: BrandProps) {
   return (
@@ -22,14 +21,17 @@ export function Brand({ className, iconClassName, textClassName, inverse = false
       aria-label={`${BRAND_NAME}${BRAND_SUFFIX} — на главную`}
       className={cn('group inline-flex min-h-11 shrink-0 items-center rounded-[14px]', className)}
     >
-      <span
+      <img
+        src={`${import.meta.env.BASE_URL}logo.png`}
+        alt=""
+        width={40}
+        height={29}
         className={cn(
-          'grid size-10 shrink-0 place-items-center rounded-[13px] bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-[0_6px_16px_-9px_rgba(0,185,86,0.6)] transition-transform duration-160 group-hover:scale-[1.04] motion-reduce:transform-none max-md:size-9 max-md:rounded-[11px]',
+          'h-10 w-auto shrink-0 object-contain transition-transform duration-160 group-hover:scale-[1.04] motion-reduce:transform-none max-md:h-9',
           iconClassName,
         )}
-      >
-        <Smartphone className="size-[22px] max-md:size-5" strokeWidth={2.2} aria-hidden />
-      </span>
+        aria-hidden
+      />
       <span
         className={cn(
           'ml-2.5 inline-flex items-baseline gap-[3px] whitespace-nowrap leading-none',

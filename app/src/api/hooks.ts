@@ -8,9 +8,21 @@
  */
 
 import { useMemo } from 'react';
-import { useGetNumbersQuery, useGetOrdersQuery, useGetTariffsQuery } from '@/api/apiSlice';
+import {
+  useGetCategoriesQuery,
+  useGetNumbersQuery,
+  useGetOrdersQuery,
+  useGetStorefrontCardsQuery,
+  useGetTariffsQuery,
+} from '@/api/apiSlice';
 import { queryErrorMessage } from '@/api/errors';
-import type { ApiNumber, ApiOrder, ApiTariff } from '@/api/types';
+import type {
+  ApiCategory,
+  ApiNumber,
+  ApiOrder,
+  ApiStorefrontCard,
+  ApiTariff,
+} from '@/api/types';
 import { useAppSelector } from '@/app/hooks';
 import { selectCartItems } from '@/features/cart/cartSlice';
 import {
@@ -116,6 +128,40 @@ export function useOrders(
     isError: enabled && query.isError,
     errorMessage:
       enabled && query.isError ? queryErrorMessage(query.error, 'Не удалось загрузить заказы') : null,
+    refetch: () => {
+      void query.refetch();
+    },
+  };
+}
+
+/** Справочник категорий: нужен витрине (фильтры) и формам админки. */
+export function useCategories(): CatalogQuery<ApiCategory> & QueryStatus {
+  const query = useGetCategoriesQuery();
+  return {
+    items: query.data ?? [],
+    isLoading: query.isLoading,
+    isFetching: query.isFetching,
+    isError: query.isError,
+    errorMessage: query.isError
+      ? queryErrorMessage(query.error, 'Не удалось загрузить категории')
+      : null,
+    refetch: () => {
+      void query.refetch();
+    },
+  };
+}
+
+/** Карточки-витрины на главной (карусель и админка). */
+export function useStorefrontCards(): CatalogQuery<ApiStorefrontCard> & QueryStatus {
+  const query = useGetStorefrontCardsQuery();
+  return {
+    items: query.data ?? [],
+    isLoading: query.isLoading,
+    isFetching: query.isFetching,
+    isError: query.isError,
+    errorMessage: query.isError
+      ? queryErrorMessage(query.error, 'Не удалось загрузить карточки витрины')
+      : null,
     refetch: () => {
       void query.refetch();
     },

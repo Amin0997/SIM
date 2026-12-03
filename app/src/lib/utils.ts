@@ -111,9 +111,10 @@ export function nowIso(): string {
   return new Date().toISOString();
 }
 
-export const CATEGORY_LABELS: Record<PhoneNumber['category'], string> = {
-  красивые: 'Красивые',
-  зеркальные: 'Зеркальные',
-  простые: 'Простые',
-};
+/** Название категории для бейджей: «серебро» → «Серебро». */
+export function categoryLabel(name: string): string {
+  const trimmed = name.trim();
+  if (trimmed === '') return 'Без категории';
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+}
 

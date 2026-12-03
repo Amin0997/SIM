@@ -53,12 +53,14 @@ export function TariffCard({ tariff, onDetails, className }: TariffCardProps) {
 
       <div className="mb-3.5 flex items-center justify-between gap-2.5 pt-1.5">
         <span className="flex min-w-0 items-center gap-2">
-          <span
+          <img
+            src={`${import.meta.env.BASE_URL}logo.png`}
+            alt=""
+            width={38}
+            height={28}
+            className="h-9 w-auto shrink-0 object-contain"
             aria-hidden
-            className="grid size-[38px] shrink-0 place-items-center rounded-[13px] bg-[linear-gradient(160deg,#3FC57F,#007A3D)] text-[15px] font-extrabold text-white"
-          >
-            M
-          </span>
+          />
           <span className="truncate text-[14.5px] font-bold text-ink-muted">MegaTonSim</span>
         </span>
         {tariff.popular ? (

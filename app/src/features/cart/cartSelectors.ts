@@ -2,7 +2,7 @@ import { createSelector } from '@reduxjs/toolkit';
 import type { CartItem, CartItemKind, PhoneNumber, Tariff } from '@/types';
 import type { RootState } from '@/app/store';
 import { selectCartItems } from '@/features/cart/cartSlice';
-import { CATEGORY_LABELS, finalNumberPrice } from '@/lib/utils';
+import { categoryLabel, finalNumberPrice } from '@/lib/utils';
 
 export interface CartLine {
   key: string;
@@ -60,7 +60,7 @@ export function buildCartLines(
         id: number.id,
         qty: 1,
         title: number.number,
-        subtitle: `${CATEGORY_LABELS[number.category]} · номер МегаФона`,
+        subtitle: `${categoryLabel(number.category)} · номер МегаФона`,
         unitPrice,
         total: unitPrice,
         number,

@@ -1,0 +1,25 @@
+{
+  "errors": [
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()",
+    "Failed to load resource: the server responded with a status of 404 ()"
+  ],
+  "steps": {
+    "heroHasSms": true,
+    "heroHasActivation": false,
+    "heroHasTariff": true,
+    "logoCount": 2,
+    "counter": 1,
+    "counterAfter": 1,
+    "nav": "Обзор | Витрина | Номера | Категории | Тарифы | Заказы | История | Настройки",
+    "noCategoryAlert": 1,
+    "categoryAdded": 2,
+    "categoryRemoved": false,
+    "storefrontCards": 3,
+    "auth": 200,
+    "tariffInsert": 201,
+    "tariffLogo": 1
+  }
+}

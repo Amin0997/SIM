@@ -13,11 +13,10 @@ import { buttonVariants } from '@/components/ui/button';
 import { Section, SectionHeading } from '@/components/site/Section';
 import { Reveal, StaggerList } from '@/components/site/motion';
 import { CtaBanner } from '@/components/site/CtaBanner';
-import { HeroNumberCard } from '@/features/storefront/HeroNumberCard';
+import { HeroCardCarousel } from '@/features/storefront/HeroCardCarousel';
 import { NumberFinder } from '@/features/storefront/NumberFinder';
 import { PopularNumbersSection } from '@/features/storefront/PopularNumbersSection';
-import { DEFAULT_STOREFRONT_CARD } from '@/features/storefront/storefront-card';
-import { useGetStorefrontCardQuery } from '@/api/apiSlice';
+import { useStorefrontCards } from '@/api/hooks';
 import { GUARANTEES, HOW_STEPS } from '@/features/storefront/constants';
 import { formatGb, formatMinutes, tariffInternet, tariffMinutes } from '@/features/storefront/tariff-utils';
 import { useAppSelector } from '@/app/hooks';
@@ -47,10 +46,9 @@ const GUARANTEE_ICONS: Record<string, LucideIcon> = {
 
 /** Герой главной страницы — как `hero` старого сайта: радиальные градиенты, blobs, крупный h1. */
 function Hero() {
-  // Карточку заполняют в админке («Витрина»); пока её нет или показ выключен —
-  // показываем заглушку, чтобы правая колонка героя не пустовала.
-  const { data: storefrontCard } = useGetStorefrontCardQuery();
-  const card = storefrontCard && storefrontCard.active ? storefrontCard : DEFAULT_STOREFRONT_CARD;
+  // Карточки заполняют в админке («Витрина»); если их нет или показ выключен —
+  // карусель сама показывает три заглушки, чтобы герой не пустовал.
+  const { items: storefrontCards } = useStorefrontCards();
 
   return (
     <section className="bg-hero-mint relative isolate overflow-hidden pb-0">
@@ -116,7 +114,7 @@ function Hero() {
         </Reveal>
 
         <Reveal delay={0.08}>
-          <HeroNumberCard card={card} />
+          <HeroCardCarousel cards={storefrontCards} />
         </Reveal>
       </div>
     </section>

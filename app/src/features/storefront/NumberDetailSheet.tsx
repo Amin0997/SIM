@@ -25,7 +25,7 @@ import { DigitsHighlight } from '@/components/site/DigitsHighlight';
 import { useAppSelector } from '@/app/hooks';
 import { useCart } from '@/features/cart/useCart';
 import {
-  CATEGORY_LABELS,
+  categoryLabel,
   formatPrice,
   finalNumberPrice,
   numberDiscountPercent,
@@ -58,7 +58,7 @@ export function NumberDetailSheet({ number, open, onOpenChange }: NumberDetailSh
           <>
             <SheetHeader className="border-b-[1.5px] border-line px-5 pb-5 pt-6 pr-16">
               <div className="flex flex-wrap items-center gap-1.5">
-                <Badge variant="secondary">{CATEGORY_LABELS[number.category]}</Badge>
+                <Badge variant="secondary">{categoryLabel(number.category)}</Badge>
                 {number.popular ? (
                   <Badge variant="mint" className="gap-1">
                     <Flame className="size-3.5" aria-hidden />
@@ -106,7 +106,7 @@ export function NumberDetailSheet({ number, open, onOpenChange }: NumberDetailSh
                 <dl className="grid gap-2">
                   {[
                     ['Оператор', 'МегаФон'],
-                    ['Категория', CATEGORY_LABELS[number.category]],
+                    ['Категория', categoryLabel(number.category)],
                     ['Последние 4 цифры', number.suffix],
                   ].map(([label, value]) => (
                     <div

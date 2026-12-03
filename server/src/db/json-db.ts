@@ -12,6 +12,7 @@ import type { Config } from '../config.js';
 import {
   DELIVERY_METHODS,
   PREFERRED_CONTACTS,
+  type Category,
   type CustomerInfo,
   type Database,
   type Order,
@@ -21,9 +22,10 @@ import {
   type Tariff,
 } from '../types.js';
 import { log } from '../lib/log.js';
-import { SEED_NUMBERS, SEED_TARIFFS } from '../data/seed.js';
 import { DEFAULT_ADMIN_PASSWORD, hashPasswordSync } from './password.js';
-import { createDefaultStorefrontCard } from '../data/storefront-card.js';
+import { createDefaultStorefrontCards } from '../data/storefront-card.js';
+import { SEED_NUMBERS, SEED_TARIFFS } from '../data/seed.js';
+import { SEED_CATEGORIES } from '../data/seed-categories.js';
 import { formatNumber, normalizeDigits } from '../lib/pricing.js';
 
 /** Версия схемы файла. Меняется, если структура db.json несовместима со старыми данными. */
@@ -90,7 +92,14 @@ export class JsonDb {
    */
   private readonly shared: SharedState;
 
-  constructor(private readonly options: { dataDir: string; adminPassword?: string }) {
+  constructor(
+    private readonly options: {
+      dataDir: string;
+      adminPassword?: string;
+      /** Тесты: создавать базу с демо-каталогом (24 номера/12 тарифов). */
+      seedDemo?: boolean;
+    },
+  ) {
     this.dataDir = options.dataDir;
     this.file = path.join(options.dataDir, 'db.json');
     this.shared = acquireSharedState(path.resolve(this.file));
@@ -136,7 +145,11 @@ export class JsonDb {
   }
 
   static fromConfig(config: Config): JsonDb {
-    return new JsonDb({ dataDir: config.dataDir, adminPassword: config.adminPassword });
+    return new JsonDb({
+      dataDir: config.dataDir,
+      adminPassword: config.adminPassword,
+      seedDemo: config.seedDemo,
+    });
   }
 
   /** Загружает (или создаёт) базу. Идемпотентно; параллельные вызовы ждут первую загрузку. */
@@ -203,13 +216,14 @@ export class JsonDb {
               : hashPasswordSync(options.adminPassword),
             updatedAt: new Date().toISOString(),
           };
-      const fresh = createSeedDatabase(admin);
+      const fresh = createSeedDatabase(admin, undefined, this.options.seedDemo === true);
       db.version = fresh.version;
       db.createdAt = fresh.createdAt;
       db.numbers = fresh.numbers;
       db.tariffs = fresh.tariffs;
+      db.categories = fresh.categories;
       db.orders = fresh.orders;
-      db.storefrontCard = fresh.storefrontCard;
+      db.storefrontCards = fresh.storefrontCards;
       db.settings = fresh.settings;
     });
   }
@@ -251,7 +265,7 @@ export class JsonDb {
     }
 
     if (raw === null || raw.trim() === '') {
-      this.state = createSeedDatabase(undefined, this.options.adminPassword);
+      this.state = createSeedDatabase(undefined, this.options.adminPassword, this.options.seedDemo === true);
       await this.persist();
       log('db', `создана база из сидов: ${this.state.numbers.length} номеров, ${this.state.tariffs.length} тарифов -> ${this.file}`);
       return;
@@ -262,7 +276,7 @@ export class JsonDb {
       parsed = JSON.parse(raw);
     } catch {
       await this.quarantineBrokenFile('некорректный JSON');
-      this.state = createSeedDatabase(undefined, this.options.adminPassword);
+      this.state = createSeedDatabase(undefined, this.options.adminPassword, this.options.seedDemo === true);
       await this.persist();
       return;
     }
@@ -270,7 +284,7 @@ export class JsonDb {
     const normalized = normalizeDatabase(parsed);
     if (!normalized) {
       await this.quarantineBrokenFile('неожиданная структура файла');
-      this.state = createSeedDatabase(undefined, this.options.adminPassword);
+      this.state = createSeedDatabase(undefined, this.options.adminPassword, this.options.seedDemo === true);
       await this.persist();
       return;
     }
@@ -342,16 +356,23 @@ interface AdminShape {
   updatedAt: string;
 }
 
-export function createSeedDatabase(admin?: AdminShape, adminPassword?: string): Database {
+export function createSeedDatabase(
+  admin?: AdminShape,
+  adminPassword?: string,
+  demo = false,
+): Database {
   const now = new Date().toISOString();
   return {
     version: DB_VERSION,
     createdAt: now,
     updatedAt: now,
-    numbers: cloneSeed(SEED_NUMBERS),
-    tariffs: cloneSeed(SEED_TARIFFS),
+    // В бою каталог наполняется только из админки. Демо-набор включается
+    // опцией seedDemo (тесты) — там же категории «красивые/зеркальные/простые».
+    numbers: demo ? structuredClone(SEED_NUMBERS) : [],
+    tariffs: demo ? structuredClone(SEED_TARIFFS) : [],
+    categories: demo ? structuredClone(SEED_CATEGORIES) : [],
     orders: [],
-    storefrontCard: createDefaultStorefrontCard(now),
+    storefrontCards: createDefaultStorefrontCards(now),
     settings: {
       admin: admin ?? {
         passwordHash: hashPasswordSync(adminPassword ?? DEFAULT_ADMIN_PASSWORD),
@@ -382,10 +403,13 @@ export function normalizeDatabase(raw: unknown): Database | null {
 
   const numbers: PhoneNumber[] = Array.isArray(raw.numbers)
     ? raw.numbers.map(normalizeNumber).filter((n): n is PhoneNumber => n !== null)
-    : cloneSeed(SEED_NUMBERS);
+    : [];
   const tariffs: Tariff[] = Array.isArray(raw.tariffs)
     ? raw.tariffs.map(normalizeTariff).filter((t): t is Tariff => t !== null)
-    : cloneSeed(SEED_TARIFFS);
+    : [];
+  const categories: Category[] = Array.isArray(raw.categories)
+    ? raw.categories.map(normalizeCategory).filter((c): c is Category => c !== null)
+    : [];
   const ordersRaw = isObject(raw.settings) && isObject(raw.settings.stats) ? raw.settings.stats : undefined;
 
   return {
@@ -394,12 +418,13 @@ export function normalizeDatabase(raw: unknown): Database | null {
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : now,
     numbers,
     tariffs,
+    categories,
     orders: Array.isArray(raw.orders)
       ? raw.orders.map((order) => normalizeOrder(order, now)).filter((order): order is Order => order !== null)
       : [],
-    // Карточка-витрина появилась позже базы: у старых файлов её нет —
-    // подставляем заглушку, чтобы главная работала без миграции данных.
-    storefrontCard: normalizeStorefrontCard(raw.storefrontCard, now),
+    // Карточки-витрины появились позже базы: у старых файлов была одна
+    // storefrontCard — превращаем её в массив, иначе подставляем три заглушки.
+    storefrontCards: normalizeStorefrontCards(raw, now),
     settings: {
       admin,
       stats: {
@@ -458,14 +483,25 @@ function normalizeTariff(raw: unknown): Tariff | null {
   };
 }
 
-/**
- * Карточка-витрина: приводим к текущей схеме, мягко чиня старые/битые поля.
- * Номер нормализуем до 10 цифр; если цифр нет — берём из number. Флаг active
- * сохраняем как есть (false — админ выключил плашку).
- */
-function normalizeStorefrontCard(raw: unknown, now: string): StorefrontCard {
-  const fallback = createDefaultStorefrontCard(now);
-  if (!isObject(raw)) return fallback;
+/** Категория номера: название обязательно, id досоздаём для старых записей. */
+function normalizeCategory(raw: unknown): Category | null {
+  if (!isObject(raw) || typeof raw.name !== 'string' || raw.name.trim() === '') return null;
+  const name = raw.name.trim();
+  return {
+    id: typeof raw.id === 'string' && raw.id.trim() !== '' ? raw.id : `cat-${name.toLowerCase()}`,
+    name,
+    createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
+  };
+}
+
+/** Одна карточка-витрина: мягко чинит старые/битые поля. */
+function normalizeStorefrontCard(
+  raw: unknown,
+  now: string,
+  index: number,
+): StorefrontCard {
+  const fallback = createDefaultStorefrontCards(now)[0] as StorefrontCard;
+  if (!isObject(raw)) return { ...fallback, id: `card-${index + 1}`, sortOrder: index };
 
   const rawDigits = typeof raw.digits === 'string' ? raw.digits : '';
   const digits =
@@ -475,8 +511,10 @@ function normalizeStorefrontCard(raw: unknown, now: string): StorefrontCard {
         ? normalizeDigits(raw.number)
         : fallback.digits;
 
-  const tariffPrice = num(raw.tariffPrice);
+  const tariffPrice = raw.tariffPrice === undefined ? fallback.tariffPrice : num(raw.tariffPrice);
   return {
+    id: typeof raw.id === 'string' && raw.id.trim() !== '' ? raw.id : `card-${index + 1}`,
+    sortOrder: Math.max(0, Math.round(num(raw.sortOrder) ?? index)),
     number: typeof raw.number === 'string' && raw.number.trim() !== '' ? raw.number : formatNumber(digits),
     digits,
     tariffName: typeof raw.tariffName === 'string' ? raw.tariffName : fallback.tariffName,
@@ -485,10 +523,37 @@ function normalizeStorefrontCard(raw: unknown, now: string): StorefrontCard {
     internetUnlimited: raw.internetUnlimited === true,
     minutes: Math.max(0, Math.round(num(raw.minutes) ?? fallback.minutes)),
     minutesUnlimited: raw.minutesUnlimited === true,
+    sms: Math.max(0, Math.round(num(raw.sms) ?? fallback.sms)),
+    smsUnlimited: raw.smsUnlimited === true,
     socialUnlimited: raw.socialUnlimited === true,
     active: raw.active !== false,
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : now,
   };
+}
+
+/**
+ * Массив карточек-витрин: понимает и новый формат (storefrontCards), и старый
+ * одиночный storefrontCard. Пустой массив сохраняем как пустой — админ мог
+ * удалить все карточки, и витрина должна показать заглушку сама.
+ */
+function normalizeStorefrontCards(raw: Record<string, unknown>, now: string): StorefrontCard[] {
+  const list = Array.isArray(raw.storefrontCards)
+    ? raw.storefrontCards
+    : isObject(raw.storefrontCard)
+      ? [raw.storefrontCard]
+      : null;
+  if (list === null) return createDefaultStorefrontCards(now);
+
+  const seen = new Set<string>();
+  return list
+    .map((item, index) => normalizeStorefrontCard(item, now, index))
+    .map((card, index) => {
+      let id = card.id;
+      while (seen.has(id)) id = `${id}-${index + 1}`;
+      seen.add(id);
+      return { ...card, id };
+    })
+    .sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
 /**

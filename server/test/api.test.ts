@@ -215,7 +215,7 @@ describe('номера: CRUD админки', () => {
     assert.ok(paths.includes('number'));
     assert.ok(paths.includes('basePrice'));
     assert.ok(paths.includes('discountPercent'));
-    assert.ok(paths.includes('category'));
+    // Категория проверяется по справочнику отдельным запросом (см. блок «категории»).
   });
 
   it('POST /api/numbers с полем format отклоняется (400) — формат в модели удалён', async () => {
@@ -681,92 +681,169 @@ describe('заказы: статусы, завершение и история',
   });
 });
 
-describe('витрина: карточка на главной', () => {
-  it('GET /api/storefront-card отдаёт заглушку по умолчанию', async () => {
-    const res = await request(ctx.app).get('/api/storefront-card');
+describe('категории: справочник номеров', () => {
+  let createdId = '';
+
+  it('GET /api/categories отдаёт демо-категории', async () => {
+    const res = await request(ctx.app).get('/api/categories');
     assert.equal(res.status, 200);
-    assert.equal(res.body.number, '+7 999 777-77-77');
-    assert.equal(res.body.digits, '9997777777');
-    assert.equal(res.body.internetGb, 30);
-    assert.equal(res.body.minutes, 600);
-    assert.equal(res.body.socialUnlimited, true);
-    assert.equal(res.body.active, true);
-    assert.equal(typeof res.body.updatedAt, 'string');
+    assert.equal(res.body.total, 3);
+    const names = (res.body.items as Array<{ name: string }>).map((item) => item.name);
+    assert.deepEqual(names, ['зеркальные', 'красивые', 'простые']);
   });
 
-  it('PUT /api/storefront-card без токена -> 401', async () => {
-    const res = await request(ctx.app).put('/api/storefront-card').send({});
+  it('POST /api/categories без токена -> 401', async () => {
+    const res = await request(ctx.app).post('/api/categories').send({ name: 'серебро' });
     assert.equal(res.status, 401);
-    assert.equal(res.body.error.code, 'UNAUTHORIZED');
   });
 
-  it('PUT с неверным номером и лишним полем -> 400 VALIDATION_ERROR', async () => {
+  it('POST с коротким названием -> 400 VALIDATION_ERROR', async () => {
+    const admin = await ctx.login('supersecret');
+    const res = await request(ctx.app)
+      .post('/api/categories')
+      .set('Authorization', `Bearer ${admin}`)
+      .send({ name: 'x' });
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error.code, 'VALIDATION_ERROR');
+  });
+
+  it('POST добавляет категорию, дубликат -> 409', async () => {
+    const admin = await ctx.login('supersecret');
+    const created = await request(ctx.app)
+      .post('/api/categories')
+      .set('Authorization', `Bearer ${admin}`)
+      .send({ name: 'серебро' });
+    assert.equal(created.status, 201);
+    assert.equal(created.body.name, 'серебро');
+    assert.equal(typeof created.body.id, 'string');
+    createdId = created.body.id as string;
+
+    const duplicate = await request(ctx.app)
+      .post('/api/categories')
+      .set('Authorization', `Bearer ${admin}`)
+      .send({ name: 'Серебро' });
+    assert.equal(duplicate.status, 409);
+    assert.equal(duplicate.body.error.code, 'CONFLICT');
+  });
+
+  it('номер нельзя создать в несуществующей категории', async () => {
+    const admin = await ctx.login('supersecret');
+    const res = await request(ctx.app)
+      .post('/api/numbers')
+      .set('Authorization', `Bearer ${admin}`)
+      .send({ ...sampleNumber, category: 'нет-такой' });
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error.code, 'VALIDATION_ERROR');
+    const paths = (res.body.error.details as Array<{ path: string }>).map((item) => item.path);
+    assert.ok(paths.includes('category'));
+  });
+
+  it('непустую категорию удалить нельзя (409), пустую — можно', async () => {
+    const admin = await ctx.login('supersecret');
+    const inUse = await request(ctx.app)
+      .delete('/api/categories/cat-1')
+      .set('Authorization', `Bearer ${admin}`);
+    assert.equal(inUse.status, 409);
+    assert.equal(inUse.body.error.code, 'CONFLICT');
+
+    const removed = await request(ctx.app)
+      .delete(`/api/categories/${createdId}`)
+      .set('Authorization', `Bearer ${admin}`);
+    assert.equal(removed.status, 200);
+    assert.equal(removed.body.ok, true);
+  });
+});
+
+describe('витрина: карточки-карусель', () => {
+  let createdId = '';
+
+  const cardPayload = {
+    number: '9991234567',
+    tariffName: '  МегаФон Витрина  ',
+    tariffPrice: 990,
+    internetGb: 50,
+    internetUnlimited: false,
+    minutes: 0,
+    minutesUnlimited: true,
+    sms: 200,
+    smsUnlimited: false,
+    socialUnlimited: false,
+    active: false,
+  };
+
+  it('GET /api/storefront-cards отдаёт три заглушки с СМС и порядком', async () => {
+    const res = await request(ctx.app).get('/api/storefront-cards');
+    assert.equal(res.status, 200);
+    assert.equal(res.body.total, 3);
+    const items = res.body.items as Array<Record<string, unknown>>;
+    assert.equal(items[0]?.number, '+7 999 777-77-77');
+    assert.equal(items[0]?.sms, 300);
+    assert.equal(items[0]?.smsUnlimited, false);
+    assert.equal(items[0]?.sortOrder, 0);
+    assert.equal(items[1]?.sortOrder, 1);
+    assert.ok(items.every((item) => typeof item.id === 'string'));
+  });
+
+  it('POST /api/storefront-cards без токена -> 401', async () => {
+    const res = await request(ctx.app).post('/api/storefront-cards').send(cardPayload);
+    assert.equal(res.status, 401);
+  });
+
+  it('POST с неверным номером и лишним полем -> 400', async () => {
     const admin = await ctx.login('supersecret');
     const badNumber = await request(ctx.app)
-      .put('/api/storefront-card')
+      .post('/api/storefront-cards')
       .set('Authorization', `Bearer ${admin}`)
-      .send({
-        number: '+7 999 12',
-        tariffName: 'Тест',
-        tariffPrice: 500,
-        internetGb: 30,
-        internetUnlimited: false,
-        minutes: 600,
-        minutesUnlimited: false,
-        socialUnlimited: true,
-        active: true,
-      });
+      .send({ ...cardPayload, number: '+7 999 12' });
     assert.equal(badNumber.status, 400);
     assert.equal(badNumber.body.error.code, 'VALIDATION_ERROR');
 
     const extraKey = await request(ctx.app)
-      .put('/api/storefront-card')
+      .post('/api/storefront-cards')
       .set('Authorization', `Bearer ${admin}`)
-      .send({
-        number: '+7 999 123-45-67',
-        tariffName: 'Тест',
-        tariffPrice: 500,
-        internetGb: 30,
-        internetUnlimited: false,
-        minutes: 600,
-        minutesUnlimited: false,
-        socialUnlimited: true,
-        active: true,
-        digits: '9991234567',
-      });
+      .send({ ...cardPayload, digits: '9991234567' });
     assert.equal(extraKey.status, 400);
   });
 
-  it('PUT с токеном сохраняет карточку, GET отдаёт её, номер нормализован', async () => {
+  it('POST создаёт карточку (номер нормализован), PUT обновляет', async () => {
     const admin = await ctx.login('supersecret');
-    const payload = {
-      number: '9991234567',
-      tariffName: '  МегаФон Витрина  ',
-      tariffPrice: 990,
-      internetGb: 50,
-      internetUnlimited: false,
-      minutes: 0,
-      minutesUnlimited: true,
-      socialUnlimited: false,
-      active: false,
-    };
-    const saved = await request(ctx.app)
-      .put('/api/storefront-card')
+    const created = await request(ctx.app)
+      .post('/api/storefront-cards')
       .set('Authorization', `Bearer ${admin}`)
-      .send(payload);
-    assert.equal(saved.status, 200);
-    assert.equal(saved.body.number, '+7 999 123-45-67');
-    assert.equal(saved.body.digits, '9991234567');
-    assert.equal(saved.body.tariffName, 'МегаФон Витрина');
-    assert.equal(saved.body.tariffPrice, 990);
-    assert.equal(saved.body.minutesUnlimited, true);
-    assert.equal(saved.body.socialUnlimited, false);
-    assert.equal(saved.body.active, false);
+      .send({ ...cardPayload, sortOrder: 5 });
+    assert.equal(created.status, 201);
+    assert.equal(created.body.number, '+7 999 123-45-67');
+    assert.equal(created.body.digits, '9991234567');
+    assert.equal(created.body.tariffName, 'МегаФон Витрина');
+    assert.equal(created.body.sms, 200);
+    assert.equal(created.body.minutesUnlimited, true);
+    assert.equal(created.body.sortOrder, 5);
+    createdId = created.body.id as string;
 
-    const publicRead = await request(ctx.app).get('/api/storefront-card');
-    assert.equal(publicRead.status, 200);
-    assert.equal(publicRead.body.number, '+7 999 123-45-67');
-    assert.equal(publicRead.body.active, false);
+    const updated = await request(ctx.app)
+      .put(`/api/storefront-cards/${createdId}`)
+      .set('Authorization', `Bearer ${admin}`)
+      .send({ ...cardPayload, tariffPrice: null, active: true });
+    assert.equal(updated.status, 200);
+    assert.equal(updated.body.tariffPrice, null);
+    assert.equal(updated.body.active, true);
+  });
+
+  it('DELETE удаляет карточку, повтор -> 404', async () => {
+    const admin = await ctx.login('supersecret');
+    const removed = await request(ctx.app)
+      .delete(`/api/storefront-cards/${createdId}`)
+      .set('Authorization', `Bearer ${admin}`);
+    assert.equal(removed.status, 200);
+    assert.equal(removed.body.ok, true);
+
+    const again = await request(ctx.app)
+      .delete(`/api/storefront-cards/${createdId}`)
+      .set('Authorization', `Bearer ${admin}`);
+    assert.equal(again.status, 404);
+
+    const list = await request(ctx.app).get('/api/storefront-cards');
+    assert.equal(list.body.total, 3);
   });
 });
 

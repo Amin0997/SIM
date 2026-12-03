@@ -11,9 +11,22 @@
  * Единственный оператор — МегаФон, поэтому поля `operator` нет.
  */
 
-export type NumberCategory = 'красивые' | 'зеркальные' | 'простые';
+/**
+ * Категория номера — теперь справочник из админки, поэтому это просто строка.
+ * В номере хранится НАЗВАНИЕ категории (например «серебро»), а справочник
+ * категорий задаёт список доступных значений и фильтры витрины.
+ */
+export type NumberCategory = string;
 
-export const NUMBER_CATEGORIES: readonly NumberCategory[] = ['красивые', 'зеркальные', 'простые'];
+/** Категория номеров (справочник, управляется в админке). */
+export interface Category {
+  /** Стабильный id (slug/случайный), не зависит от названия. */
+  id: string;
+  /** Название категории, которое видит посетитель и которое хранит номер. */
+  name: string;
+  /** ISO-строка. */
+  createdAt: string;
+}
 
 export interface PhoneNumber {
   /** Стабильный строковый id, например 'megafon-9999999'. */
@@ -79,6 +92,10 @@ export interface Tariff {
  * (в том числе демонстрационным), поэтому отдельного id/цены номера нет.
  */
 export interface StorefrontCard {
+  /** Стабильный id карточки. */
+  id: string;
+  /** Порядок показа в карусели на главной (0 — первая). */
+  sortOrder: number;
   /** Человекочитаемый номер: '+7 999 777-77-77'. */
   number: string;
   /** 10 цифр без кода страны — для проверки/уникальности в форме. */
@@ -95,7 +112,11 @@ export interface StorefrontCard {
   minutes: number;
   /** Безлимитные минуты — плитка «∞ минуты». */
   minutesUnlimited: boolean;
-  /** Отдельный тогл «Безлимит на соцсети» — плитка «∞ соцсети». */
+  /** СМС в пакете (если smsUnlimited === false). */
+  sms: number;
+  /** Безлимитные СМС — плитка «∞ СМС». */
+  smsUnlimited: boolean;
+  /** Отдельный тогл «Безлимит на соцсети» — отдельная иконка на карточке. */
   socialUnlimited: boolean;
   /** false — показываем заглушку по умолчанию вместо заполненной карточки. */
   active: boolean;
@@ -192,9 +213,11 @@ export interface Database {
   updatedAt: string;
   numbers: PhoneNumber[];
   tariffs: Tariff[];
+  /** Справочник категорий номеров (админка). */
+  categories: Category[];
   orders: Order[];
-  /** Карточка-витрина на главной (заполняется в админке). */
-  storefrontCard: StorefrontCard;
+  /** Карточки-витрины на главной: карусель из 3 наложенных карточек. */
+  storefrontCards: StorefrontCard[];
   settings: {
     admin: AdminAccount;
     stats: Stats;

@@ -11,10 +11,12 @@
 
 import { apiRequest } from '@/api/client';
 import type {
+  ApiCategory,
   ApiNumber,
   ApiOrder,
   ApiStorefrontCard,
   ApiTariff,
+  CategoryInput,
   ChangePasswordRequest,
   ChangePasswordResponse,
   CreateOrderRequest,
@@ -112,14 +114,55 @@ export const restDataSource: DataSource = {
   },
 
   /* --------------------------- витрина (герой) ---------------------------- */
-  getStorefrontCard(options = {}) {
-    return apiRequest<ApiStorefrontCard>('/storefront-card', { signal: options.signal });
+  async listStorefrontCards(options = {}) {
+    const response = await apiRequest<ListResponse<ApiStorefrontCard>>('/storefront-cards', {
+      signal: options.signal,
+    });
+    return response.items;
   },
 
-  updateStorefrontCard(input: StorefrontCardInput, options = {}) {
-    return apiRequest<ApiStorefrontCard>('/storefront-card', {
+  createStorefrontCard(input: StorefrontCardInput, options = {}) {
+    return apiRequest<ApiStorefrontCard>('/storefront-cards', {
+      method: 'POST',
+      body: input,
+      signal: options.signal,
+    });
+  },
+
+  updateStorefrontCard(id: string, input: StorefrontCardInput, options = {}) {
+    return apiRequest<ApiStorefrontCard>(`/storefront-cards/${encodeURIComponent(id)}`, {
       method: 'PUT',
       body: input,
+      signal: options.signal,
+    });
+  },
+
+  deleteStorefrontCard(id: string, options = {}) {
+    return apiRequest<MutationOk>(`/storefront-cards/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      signal: options.signal,
+    });
+  },
+
+  /* ------------------------------- категории ------------------------------- */
+  async listCategories(options = {}) {
+    const response = await apiRequest<ListResponse<ApiCategory>>('/categories', {
+      signal: options.signal,
+    });
+    return response.items;
+  },
+
+  createCategory(input: CategoryInput, options = {}) {
+    return apiRequest<ApiCategory>('/categories', {
+      method: 'POST',
+      body: input,
+      signal: options.signal,
+    });
+  },
+
+  deleteCategory(id: string, options = {}) {
+    return apiRequest<MutationOk>(`/categories/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
       signal: options.signal,
     });
   },

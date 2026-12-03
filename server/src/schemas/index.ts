@@ -2,7 +2,6 @@ import { z } from 'zod';
 import type { ZodType } from 'zod';
 import {
   DELIVERY_METHODS,
-  NUMBER_CATEGORIES,
   PREFERRED_CONTACTS,
   type PhoneNumber,
 } from '../types.js';
@@ -67,9 +66,12 @@ const boolFromQuery = z
   .optional()
   .transform((value) => (value === undefined ? undefined : value === 'true' || value === '1'));
 
-const CATEGORY_ENUM = z.enum(NUMBER_CATEGORIES as unknown as [string, ...string[]], {
-  error: `Категория должна быть одной из: ${NUMBER_CATEGORIES.join(', ')}`,
-});
+/** Категория номера — название из справочника (см. /api/categories). */
+const categoryNameSchema = z
+  .string({ error: 'Категория: выберите категорию' })
+  .trim()
+  .min(1, 'Категория: выберите категорию')
+  .max(40, 'Категория: не длиннее 40 символов');
 
 const tagsSchema = z
   .union([z.array(z.string()), z.string()])
@@ -96,7 +98,7 @@ const numberFieldsSchema = z.strictObject({
     .optional(),
   /** Ручная цена перекрывает basePrice и скидку. null — не задана. */
   manualPrice: z.union([money('Ручная цена'), z.null()]).optional(),
-  category: CATEGORY_ENUM,
+  category: categoryNameSchema,
   tags: tagsSchema.optional(),
   description: z.string().trim().max(600, 'Описание: не больше 600 символов').optional(),
   /**
@@ -153,7 +155,7 @@ export function applyNumberDefaults(input: z.infer<typeof numberCreateSchema>): 
 export const numbersQuerySchema = z.object({
   /** Фильтр активности: без параметра — все номера (витрина передаёт active=true). */
   active: boolFromQuery,
-  category: CATEGORY_ENUM.optional(),
+  category: z.string().trim().max(40).optional(),
   /** Поиск по цифрам: '777', '7777', '+7 925 999'. */
   q: z.string().trim().max(30).optional(),
   sort: z.enum(['price-asc', 'price-desc', 'newest', 'oldest', 'discount-desc']).optional(),
@@ -244,15 +246,37 @@ const phoneSchema = z
   .transform(normalizeDigits);
 
 // ---------------------------------------------------------------------------
-// Storefront card (главная страница, раздел админки «Витрина»)
+// Categories (справочник категорий номеров, админка)
+// ---------------------------------------------------------------------------
+
+/** POST /api/categories: название категории (уникальное, без учёта регистра). */
+export const categoryCreateSchema = z.strictObject({
+  name: z
+    .string({ error: 'Название категории: укажите название' })
+    .trim()
+    .min(2, 'Название категории — минимум 2 символа')
+    .max(40, 'Название категории: не больше 40 символов'),
+});
+
+export type CategoryCreateInput = z.infer<typeof categoryCreateSchema>;
+
+// ---------------------------------------------------------------------------
+// Storefront cards (главная страница, раздел админки «Витрина»)
 // ---------------------------------------------------------------------------
 
 /**
- * Тело PUT /api/storefront-card — карточка-плашка на главной.
+ * Тело POST/PUT /api/storefront-cards — карточка-плашка на главной.
  * Все поля обязательны (это полная замена), номер нормализуется до 10 цифр.
  * tariffPrice: null — цену не показывать; tariffName: '' — строку тарифа скрыть.
  */
 export const storefrontCardSchema = z.strictObject({
+  /** Порядок в карусели (0 — первая карточка). */
+  sortOrder: z
+    .number({ error: 'sortOrder: должно быть числом' })
+    .int('sortOrder: целое число')
+    .min(0, 'sortOrder: не может быть отрицательным')
+    .max(999, 'sortOrder: слишком большое значение')
+    .optional(),
   number: z
     .string({ error: 'Номер: укажите номер' })
     .transform(normalizeDigits)
@@ -277,6 +301,12 @@ export const storefrontCardSchema = z.strictObject({
     .min(0, 'Минуты: не могут быть отрицательными')
     .max(100_000, 'Минуты: слишком большое значение'),
   minutesUnlimited: z.boolean({ error: 'minutesUnlimited: должно быть boolean' }),
+  sms: z
+    .number({ error: 'СМС: укажите количество' })
+    .int('СМС: целое число')
+    .min(0, 'СМС: не могут быть отрицательными')
+    .max(100_000, 'СМС: слишком большое значение'),
+  smsUnlimited: z.boolean({ error: 'smsUnlimited: должно быть boolean' }),
   socialUnlimited: z.boolean({ error: 'socialUnlimited: должно быть boolean' }),
   active: z.boolean({ error: 'active: должно быть boolean' }),
 });

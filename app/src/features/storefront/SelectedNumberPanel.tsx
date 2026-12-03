@@ -3,7 +3,7 @@ import { ArrowRight, Check, Smartphone } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { useCartLines } from '@/api/hooks';
-import { CATEGORY_LABELS, cn } from '@/lib/utils';
+import { categoryLabel, cn } from '@/lib/utils';
 
 /** Панель выбранного номера на странице тарифов (шаг 2) — как `cart-num` / `selected-panel`. */
 export function SelectedNumberPanel({ className }: { className?: string }) {
@@ -77,7 +77,7 @@ export function SelectedNumberPanel({ className }: { className?: string }) {
             {first.number.number}
           </b>
           <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-semibold text-ink-soft">
-            {CATEGORY_LABELS[first.number.category]}
+            {categoryLabel(first.number.category)}
             {numberLines.length > 1 ? (
               <Badge variant="outline" size="sm" className="bg-white">
                 + ещё {numberLines.length - 1}

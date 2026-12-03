@@ -25,10 +25,12 @@ import {
 import { ApiError } from '@/api/client';
 import { writeSessionToken } from '@/api/session';
 import type {
+  ApiCategory,
   ApiNumber,
   ApiOrder,
   ApiStorefrontCard,
   ApiTariff,
+  CategoryInput,
   ChangePasswordRequest,
   ChangePasswordResponse,
   CreateOrderRequest,
@@ -432,9 +434,10 @@ function toApiOrder(row: OrderRow): ApiOrder {
   };
 }
 
-/** Строка единственной карточки-витрины (id = 'main'). */
+/** Строка карточки-витрины (таблица storefront_card, много строк). */
 interface StorefrontCardRow {
   id: string;
+  sort_order: number;
   number: string;
   tariff_name: string;
   tariff_price: number | null;
@@ -442,16 +445,24 @@ interface StorefrontCardRow {
   internet_unlimited: boolean;
   minutes: number;
   minutes_unlimited: boolean;
+  sms: number;
+  sms_unlimited: boolean;
   social_unlimited: boolean;
   active: boolean;
   updated_at: string;
 }
 
-/** Ключ единственной строки таблицы storefront_card. */
-const STOREFRONT_CARD_ID = 'main';
+/** Строка справочника категорий. */
+interface CategoryRow {
+  id: string;
+  name: string;
+  created_at: string;
+}
 
 function toApiStorefrontCard(row: StorefrontCardRow): ApiStorefrontCard {
   return {
+    id: row.id,
+    sortOrder: Number(row.sort_order ?? 0),
     number: row.number,
     digits: digitsFromPhone(row.number),
     tariffName: row.tariff_name ?? '',
@@ -460,9 +471,35 @@ function toApiStorefrontCard(row: StorefrontCardRow): ApiStorefrontCard {
     internetUnlimited: Boolean(row.internet_unlimited),
     minutes: Number(row.minutes ?? 0),
     minutesUnlimited: Boolean(row.minutes_unlimited),
+    sms: Number(row.sms ?? 0),
+    smsUnlimited: Boolean(row.sms_unlimited),
     socialUnlimited: Boolean(row.social_unlimited),
     active: Boolean(row.active),
     updatedAt: row.updated_at,
+  };
+}
+
+function toApiCategory(row: CategoryRow): ApiCategory {
+  return { id: row.id, name: row.name, createdAt: row.created_at };
+}
+
+/** Поля формы карточки → строка storefront_card (без id/updated_at). */
+function toStorefrontCardRow(input: StorefrontCardInput) {
+  const digits = normalizeDigitsOrThrow(input.number);
+  return {
+    number: formatPhoneDigits(digits),
+    tariff_name: input.tariffName.trim(),
+    tariff_price:
+      input.tariffPrice === null ? null : Math.max(0, Math.round(input.tariffPrice)),
+    internet_gb: Math.max(0, Math.round(input.internetGb)),
+    internet_unlimited: input.internetUnlimited,
+    minutes: Math.max(0, Math.round(input.minutes)),
+    minutes_unlimited: input.minutesUnlimited,
+    sms: Math.max(0, Math.round(input.sms)),
+    sms_unlimited: input.smsUnlimited,
+    social_unlimited: input.socialUnlimited,
+    active: input.active,
+    updated_at: new Date().toISOString(),
   };
 }
 
@@ -494,6 +531,15 @@ function mapNumberError(error: SupabaseErrorLike): ApiError {
         { path: 'number', message: 'Дубликат номера' },
       ]);
     }
+  }
+  // FK numbers.category → categories.name: категория не заведена.
+  if (error.code === '23503' && /category/i.test(error.message ?? '')) {
+    return new ApiError(
+      400,
+      'VALIDATION_ERROR',
+      'Категория не найдена. Сначала добавьте её в разделе «Категории».',
+      [{ path: 'category', message: 'Сначала добавьте категорию' }],
+    );
   }
   return toApiError(error);
 }
@@ -753,45 +799,106 @@ export const supabaseDataSource: DataSource = {
   },
 
   /* --------------------------- витрина (герой) ---------------------------- */
-  async getStorefrontCard(options = {}): Promise<ApiStorefrontCard> {
+  async listStorefrontCards(options = {}): Promise<ApiStorefrontCard[]> {
     throwIfAborted(options.signal);
     const { data, error } = await getSupabaseClient()
       .from('storefront_card')
       .select('*')
-      .eq('id', STOREFRONT_CARD_ID)
-      .maybeSingle();
+      .order('sort_order', { ascending: true })
+      .order('updated_at', { ascending: true });
     if (error) throw toApiError(error);
-    // Строки ещё нет (миграция применена, но админ не сохранял) — RLS/миграция
-    // создают дефолтную строку, поэтому это скорее «данных нет»; UI покажет
-    // заглушку по ошибке запроса, а админка предложит заполнить карточку.
-    if (!data) throw notFound('Карточка витрины ещё не заполнена');
-    return toApiStorefrontCard(data as StorefrontCardRow);
+    return ((data ?? []) as StorefrontCardRow[]).map(toApiStorefrontCard);
   },
 
-  async updateStorefrontCard(input: StorefrontCardInput): Promise<ApiStorefrontCard> {
+  async createStorefrontCard(input: StorefrontCardInput): Promise<ApiStorefrontCard> {
     await requireSession();
-    const digits = normalizeDigitsOrThrow(input.number);
-    const row = {
-      id: STOREFRONT_CARD_ID,
-      number: formatPhoneDigits(digits),
-      tariff_name: input.tariffName.trim(),
-      tariff_price:
-        input.tariffPrice === null ? null : Math.max(0, Math.round(input.tariffPrice)),
-      internet_gb: Math.max(0, Math.round(input.internetGb)),
-      internet_unlimited: input.internetUnlimited,
-      minutes: Math.max(0, Math.round(input.minutes)),
-      minutes_unlimited: input.minutesUnlimited,
-      social_unlimited: input.socialUnlimited,
-      active: input.active,
-      updated_at: new Date().toISOString(),
-    };
     const { data, error } = await getSupabaseClient()
       .from('storefront_card')
-      .upsert(row, { onConflict: 'id' })
+      .insert({ id: createId('card'), sort_order: input.sortOrder, ...toStorefrontCardRow(input) })
       .select('*')
       .single();
     if (error) throw toApiError(error);
     return toApiStorefrontCard(data as StorefrontCardRow);
+  },
+
+  async updateStorefrontCard(id, input): Promise<ApiStorefrontCard> {
+    await requireSession();
+    const { data, error } = await getSupabaseClient()
+      .from('storefront_card')
+      .update({ sort_order: input.sortOrder, ...toStorefrontCardRow(input) })
+      .eq('id', id)
+      .select('*')
+      .maybeSingle();
+    if (error) throw toApiError(error);
+    if (!data) throw notFound(`Карточка ${id} не найдена`);
+    return toApiStorefrontCard(data as StorefrontCardRow);
+  },
+
+  async deleteStorefrontCard(id): Promise<MutationOk> {
+    await requireSession();
+    const { data, error } = await getSupabaseClient()
+      .from('storefront_card')
+      .delete()
+      .eq('id', id)
+      .select('id')
+      .maybeSingle();
+    if (error) throw toApiError(error);
+    if (!data) throw notFound(`Карточка ${id} не найдена`);
+    return { ok: true, id };
+  },
+
+  /* ------------------------------- категории ------------------------------- */
+  async listCategories(options = {}): Promise<ApiCategory[]> {
+    throwIfAborted(options.signal);
+    const { data, error } = await getSupabaseClient()
+      .from('categories')
+      .select('*')
+      .order('name', { ascending: true });
+    if (error) throw toApiError(error);
+    return ((data ?? []) as CategoryRow[]).map(toApiCategory);
+  },
+
+  async createCategory(input: CategoryInput): Promise<ApiCategory> {
+    await requireSession();
+    const name = input.name.trim();
+    const { data, error } = await getSupabaseClient()
+      .from('categories')
+      .insert({ id: createId('cat'), name })
+      .select('*')
+      .single();
+    if (error) {
+      if (error.code === '23505') {
+        throw new ApiError(409, 'CONFLICT', `Категория «${name}» уже существует`, [
+          { path: 'name', message: 'Такая категория уже есть' },
+        ]);
+      }
+      throw toApiError(error);
+    }
+    return toApiCategory(data as CategoryRow);
+  },
+
+  async deleteCategory(id): Promise<MutationOk> {
+    await requireSession();
+    const { data, error } = await getSupabaseClient()
+      .from('categories')
+      .delete()
+      .eq('id', id)
+      .select('id')
+      .maybeSingle();
+    if (error) {
+      // FK numbers.category → categories.name c ON DELETE RESTRICT.
+      if (error.code === '23503') {
+        throw new ApiError(
+          409,
+          'CONFLICT',
+          'Нельзя удалить категорию: в ней есть номера. Сначала перенесите или удалите их.',
+          [{ path: 'category', message: 'В категории есть номера' }],
+        );
+      }
+      throw toApiError(error);
+    }
+    if (!data) throw notFound(`Категория ${id} не найдена`);
+    return { ok: true, id };
   },
 
   /* -------------------------------- заказы -------------------------------- */

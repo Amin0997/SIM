@@ -9,9 +9,20 @@
  * получения выбирает покупатель при оформлении заказа (DeliveryMethod).
  */
 
-export type NumberCategory = 'красивые' | 'зеркальные' | 'простые';
+/**
+ * Категория номера — справочник из админки, поэтому это просто строка.
+ * В номере хранится НАЗВАНИЕ категории (например «серебро»).
+ */
+export type NumberCategory = string;
 
-export const NUMBER_CATEGORIES: readonly NumberCategory[] = ['красивые', 'зеркальные', 'простые'];
+/** Категория номеров (справочник, управляется в админке). */
+export interface Category {
+  id: string;
+  /** Название, которое видит посетитель (и которое хранит номер). */
+  name: string;
+  /** ISO-строка. */
+  createdAt: string;
+}
 
 export interface PhoneNumber {
   /** Стабильный строковый id, например 'megafon-9999999'. */
@@ -74,6 +85,10 @@ export interface Tariff {
  * «Витрина»: номер, тариф и пакеты. Это рекламная плашка, а не товар каталога.
  */
 export interface StorefrontCard {
+  /** Стабильный id карточки. */
+  id: string;
+  /** Порядок показа в карусели (0 — первая). */
+  sortOrder: number;
   /** Человекочитаемый номер: '+7 999 777-77-77'. */
   number: string;
   /** 10 цифр без кода страны. */
@@ -90,7 +105,11 @@ export interface StorefrontCard {
   minutes: number;
   /** Безлимитные минуты. */
   minutesUnlimited: boolean;
-  /** Отдельный безлимит на соцсети. */
+  /** СМС в пакете. */
+  sms: number;
+  /** Безлимитные СМС. */
+  smsUnlimited: boolean;
+  /** Отдельный безлимит на соцсети (отдельная иконка на карточке). */
   socialUnlimited: boolean;
   /** false — на главной показывается заглушка по умолчанию. */
   active: boolean;

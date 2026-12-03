@@ -47,6 +47,8 @@ export interface Config {
   adminPassword: string;
   /** Писать логи операций в консоль. */
   logging: boolean;
+  /** Тесты: создавать базу с демо-каталогом (24 номера/12 тарифов). */
+  seedDemo?: boolean;
 }
 
 const DEFAULT_CORS_ORIGINS = [
@@ -81,6 +83,7 @@ export function createConfig(overrides: Partial<Config> = {}): Config {
     tokenTtlHours: envInt('TOKEN_TTL_HOURS', 12),
     adminPassword: envStr('ADMIN_PASSWORD', 'admin'),
     logging: process.env.NODE_ENV !== 'test',
+    seedDemo: process.env.SEED_DEMO === '1',
   };
   return { ...base, ...overrides, dataDir, dbFile: overrides.dbFile ?? base.dbFile };
 }

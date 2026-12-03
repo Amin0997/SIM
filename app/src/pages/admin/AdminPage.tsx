@@ -205,7 +205,7 @@ function AdminLayout() {
         {/* Шапка (mobile/tablet) */}
         <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface/95 px-4 backdrop-blur lg:hidden">
           <div className="flex min-w-0 items-center gap-2.5">
-            <Brand textClassName="text-lg" iconClassName="size-8" />
+            <Brand textClassName="text-lg" iconClassName="h-8" />
             <Badge variant="secondary" className="hidden shrink-0 sm:inline-flex">
               {currentSection.label}
             </Badge>
@@ -244,7 +244,7 @@ function AdminLayout() {
         aria-label="Разделы админки"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur lg:hidden"
       >
-        <div className="safe-bottom mx-auto grid max-w-lg grid-cols-7">
+        <div className="safe-bottom mx-auto flex max-w-lg overflow-x-auto">
           {ADMIN_NAV.map((item) => (
             <NavLink
               key={item.to}
@@ -252,7 +252,7 @@ function AdminLayout() {
               end={item.end}
               className={({ isActive }) =>
                 cn(
-                  'flex min-h-16 flex-col items-center justify-center gap-1 px-0.5 py-2 text-[10px] font-semibold leading-none transition-colors sm:text-[11px]',
+                  'flex min-h-16 min-w-[58px] flex-1 flex-col items-center justify-center gap-1 px-1 py-2 text-[10px] font-semibold leading-none transition-colors sm:text-[11px]',
                   isActive ? 'text-brand-700' : 'text-ink-muted hover:text-ink',
                 )
               }

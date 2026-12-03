@@ -27,7 +27,7 @@ app/ (GitHub Pages)  ──supabase-js──►  Supabase Cloud
 | `supabase/migrations/20261130090100_rls_policies.sql` | GRANT/REVOKE, `ENABLE ROW LEVEL SECURITY`, все политики. |
 | `supabase/migrations/20261130090200_rpc_create_order.sql` | Публичный RPC `create_order(payload jsonb)` — единственный способ создать заказ. |
 | `supabase/migrations/20261130090300_rpc_complete_order_and_view.sql` | Админский RPC `complete_order(order_id)` + view `orders_with_items`. |
-| `supabase/seed.sql` | 24 номера, 12 тарифов, 16 пакетов (данные из `server/src/data/seed.ts`). Идемпотентно. |
+| `supabase/seed.sql` | Намеренно пустой: каталог наполняется из админки (демо-данных в боевой базе нет). |
 | `supabase/verify.sql` | Read-only проверки после деплоя (кол-во строк, цены, RLS, политики, функции). |
 | `supabase/.gitignore` | Игнорирует `.temp`, `.branches`, `.env`. |
 
@@ -74,7 +74,7 @@ app/ (GitHub Pages)  ──supabase-js──►  Supabase Cloud
 | `discount_percent` | `integer` | not null default `0`, `0..90` |
 | `manual_price` | `integer` | null, `>= 0` — перекрывает базу и скидку |
 | `final_price` | `integer` | **GENERATED ALWAYS AS** `coalesce(manual_price, round(base_price*(1-discount_percent/100.0)))` **STORED** |
-| `category` | `text` | not null, `check in ('красивые','зеркальные','простые')` |
+| `category` | `text` | not null, **FK → `categories(name)`** (on delete restrict) |
 | `tags` | `text[]` | not null default `'{}'` |
 | `description` | `text` | null |
 | `active` | `boolean` | not null default `true` |
@@ -143,11 +143,12 @@ CHECK-констрейнты: `customer` — объект с обязатель�
 (т.е. view доступна только админу). Удобна для админки; альтернатива — вложенный select
 `orders?select=*,order_items(*)`.
 
-### 3.8 `storefront_card` — карточка на главной
+### 3.8 `storefront_card` — карточки-карусель на главной
 
 | Колонка | Тип | Ограничения / смысл |
 |---|---|---|
-| `id` | `text` | PK, всегда `'main'` — строка одна |
+| `id` | `text` | PK, у каждой карточки свой id |
+| `sort_order` | `integer` | not null default `0` — порядок в стопке |
 | `number` | `text` | not null: номер на плашке `+7 912 345-67-89` |
 | `tariff_name` | `text` | not null default `''` — название тарифа |
 | `tariff_price` | `integer` | null, `>= 0`; **null = цену не показывать** |
@@ -155,15 +156,29 @@ CHECK-констрейнты: `customer` — объект с обязатель�
 | `internet_unlimited` | `boolean` | not null default `false` — плитка «∞ интернет» |
 | `minutes` | `integer` | not null default `600`, `>= 0` |
 | `minutes_unlimited` | `boolean` | not null default `false` — плитка «∞ минуты» |
-| `social_unlimited` | `boolean` | not null default `true` — отдельный безлимит на соцсети |
+| `sms` | `integer` | not null default `0`, `>= 0` — СМС в пакете |
+| `sms_unlimited` | `boolean` | not null default `false` — плитка «∞ СМС» |
+| `social_unlimited` | `boolean` | not null default `true` — отдельная иконка соцсетей |
 | `active` | `boolean` | not null default `true`; false — на главной заглушка |
 | `updated_at` | `timestamptz` | not null default `now()`, триггер |
 
-Заполняется в админке в разделе «Витрина» (`upsert` строки `main`). Это рекламная
-плашка, а не товар каталога: заказ из неё не создаётся. Миграция
-`20261202120000_storefront_card.sql` сразу вставляет заглушку из прежней вёрстки.
+Заполняется в админке в разделе «Витрина» (несколько строк, до 12). Это рекламные
+плашки, а не товары каталога. Миграции `20261202120000_storefront_card.sql` и
+`20261203153000_categories_and_multi_cards.sql` вставляют три заглушки, чтобы
+карусель из трёх карточек работала сразу после деплоя.
 
-### 3.9 Индексы
+### 3.9 `categories` — справочник категорий номеров
+
+| Колонка | Тип | Ограничения / смысл |
+|---|---|---|
+| `id` | `text` | PK, slug/случайный id |
+| `name` | `text` | not null **unique** — название, на него ссылается `numbers.category` |
+| `created_at` | `timestamptz` | not null default `now()` |
+
+Категории добавляются/удаляются в админке. Каталог после миграции пустой:
+старые категории «красивые/зеркальные/простые» и все демо-номера/тарифы удалены.
+
+### 3.10 Индексы
 
 `numbers(active, category)`, `numbers(suffix)`, GIN-trigram `numbers(digits)` и `numbers(number)`
 (если в проекте включён `pg_trgm`; иначе индексы пропускаются), `tariffs(active, popular)`,
@@ -185,7 +200,8 @@ CHECK-констрейнты: `customer` — объект с обязатель�
 | `orders` | только `is_admin()` | **политики нет** → прямой insert запрещён (создаёт RPC) | **политики нет** → только RPC `complete_order` | только `is_admin()` |
 | `order_items` | только `is_admin()` | **политики нет** → только RPC `create_order` | нет | нет (каскад от `orders`) |
 | `admin_users` | только `is_admin()` | только `is_admin()` | только `is_admin()` | только `is_admin()` |
-| `storefront_card` | `anon`+`authenticated`: только `active = true` или `is_admin()` | только `is_admin()` | только `is_admin()` | политики нет (строка одна, удалять нельзя) |
+| `storefront_card` | `anon`+`authenticated`: только `active = true` или `is_admin()` | только `is_admin()` | только `is_admin()` | только `is_admin()` |
+| `categories` | `anon`+`authenticated`: все категории | только `is_admin()` | только `is_admin()` | только `is_admin()` (но FK не даст удалить непустую) |
 
 Интерпретация:
 
@@ -349,8 +365,8 @@ supabase db push --remote --include-seed --password "$SUPABASE_DB_PASSWORD" --ye
 ```
 
 * `--remote` в CLI v3 обязателен — иначе команда пойдёт в локальную (несуществующую) БД.
-* `--include-seed` применяет `supabase/seed.sql` после миграций. **Используйте только при первом
-  деплое**: сид идемпотентен (upsert по id), но вернёт демо-данные, если каталог правили вручную.
+* `--include-seed` применяет `supabase/seed.sql` после миграций. Сейчас сид **пустой**
+  (каталог наполняется из админки), поэтому команда безопасна и ничего не перезаписывает.
 * Если `--include-seed` недоступен/не сработал, примените сид отдельно (см. шаг 3.1).
 * **Если `db push` падает с `effect/sql/SqlError: Connection error`:** у новых проектов прямой
   host `db.<ref>.supabase.co` бывает IPv6-only, а CLI без DB-пароля пытается идти именно к нему.
@@ -374,7 +390,7 @@ supabase db query --remote --file supabase/seed.sql
 # либо Dashboard → SQL Editor → вставить содержимое supabase/seed.sql → Run
 ```
 
-После этого `supabase/verify.sql` должен показать 24 номера, 12 тарифов, 16 пакетов.
+После этого `supabase/verify.sql` должен показать 0 номеров, 0 тарифов, 0 пакетов и 3 карточки-витрины.
 
 ### Шаг 3.2. Проверить базу
 
@@ -385,8 +401,8 @@ supabase db query --remote --read-only --file supabase/verify.sql
 
 Или Dashboard → SQL Editor → вставить `supabase/verify.sql`.
 
-Ожидаемо: `numbers = 24`, `tariffs = 12`, `tariff_packages = 16`, `active_numbers = 24`,
-`final_price` для `megafon-3333333` = `10707`, 22 политики, RLS включён на 7 таблицах.
+Ожидаемо: `numbers = 0`, `tariffs = 0`, `tariff_packages = 0`, `categories = 0`,
+`storefront_cards = 3`, 27 политик, RLS включён на 8 таблицах.
 `admin_users` пока пуст — заполним на шаге 4.
 
 ### Шаг 4. Создать админ-пользователя
@@ -542,7 +558,7 @@ curl -sS -X POST "$SUPABASE_URL/rest/v1/rpc/complete_order" \
 select tablename, policyname, cmd, roles
   from pg_policies
  where schemaname = 'public'
- order by tablename, policyname;   -- ожидается 22 строки
+ order by tablename, policyname;   -- ожидается 27 строк
 ```
 
 **8.8. Тест «снят с продажи»:** в SQL Editor `update public.numbers set active = false where id = 'megafon-9999999';`
@@ -603,7 +619,7 @@ supabase stop
 | `column "format" does not exist` в старом фронте | фронтенд должен быть переключён на новую модель (без format/formats) |
 | Админ логинится, но `is_admin()` = false | uid пользователя не добавлен в `admin_users` (шаг 5) |
 | `new row violates check constraint "orders_customer_shape_check"` | прямой insert в `orders` запрещён по контракту — используйте RPC `create_order` |
-| Seed применён дважды | это безопасно (upsert), но данные каталога вернутся к эталонным из `seed.sql` |
+| Seed применён дважды | безопасно: текущий `seed.sql` пустой и каталог не трогает |
 | `supabase db push --include-seed` повторно сбросил правки каталога | не используйте `--include-seed` после первого деплоя |
 | `effect/sql/SqlError: Connection error` при `db push` | CLI без DB-пароля стучится в IPv6-only direct host `db.<ref>.supabase.co`. Передайте пароль: `supabase db push --remote --include-seed --password "$SUPABASE_DB_PASSWORD"` — CLI пойдёт через IPv4-pooler (см. шаг 3). |
 | RLS «не работает» в SQL Editor | SQL Editor работает от `postgres` и обходит RLS — проверяйте через REST/curl с anon/authenticated ключом |
@@ -614,7 +630,7 @@ supabase stop
 
 - [ ] `supabase login` + `supabase link --project-ref <ref>`
 - [ ] `supabase db push --remote --include-seed` — 4 миграции + seed;
-- [ ] `supabase/verify.sql` — 24/12/16 строк, RLS on, 22 политики;
+- [ ] `supabase/verify.sql` — 0/0/0 в каталоге, 3 карточки-витрины, RLS on, 27 политик;
 - [ ] создан auth-пользователь `admin@megaton.local`, его uid добавлен в `admin_users`;
 - [ ] публичная регистрация выключена, Site URL = GitHub Pages;
 - [ ] в GitHub Secrets заданы `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_ADMIN_EMAIL`;

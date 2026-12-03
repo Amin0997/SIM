@@ -35,11 +35,16 @@ export async function createTestContext(options: { dataDir?: string } = {}): Pro
     adminPassword: 'admin',
     logging: false,
     corsOrigin: '*',
+    seedDemo: true,
   });
   // NODE_ENV=test отключает лог запросов (см. src/lib/log.ts); операции при этом
   // полезны в отчёте прогона, поэтому включаем их явно.
   process.env.SERVER_LOG ??= '1';
-  const db = new JsonDb({ dataDir: config.dataDir, adminPassword: config.adminPassword });
+  const db = new JsonDb({
+    dataDir: config.dataDir,
+    adminPassword: config.adminPassword,
+    seedDemo: config.seedDemo,
+  });
   const { app } = await createApp({ db, config });
 
   const ctx: TestContext = {
@@ -74,7 +79,11 @@ export async function createTestContext(options: { dataDir?: string } = {}): Pro
  * Секрет токенов тот же — проверяем, что сессия переживает рестарт.
  */
 export async function restart(ctx: TestContext): Promise<TestContext> {
-  const db = new JsonDb({ dataDir: ctx.dataDir, adminPassword: ctx.config.adminPassword });
+  const db = new JsonDb({
+    dataDir: ctx.dataDir,
+    adminPassword: ctx.config.adminPassword,
+    seedDemo: ctx.config.seedDemo,
+  });
   await db.reload();
   const { app } = await createApp({ db, config: ctx.config });
   return { ...ctx, db, app };

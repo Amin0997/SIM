@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { DigitsHighlight } from '@/components/site/DigitsHighlight';
 import { useAppSelector } from '@/app/hooks';
 import { useCart } from '@/features/cart/useCart';
-import { CATEGORY_LABELS, finalNumberPrice, formatPrice, numberDiscountPercent } from '@/lib/utils';
+import { categoryLabel, finalNumberPrice, formatPrice, numberDiscountPercent } from '@/lib/utils';
 import { numberOldPrice } from '@/features/storefront/number-utils';
 import { cn } from '@/lib/utils';
 
@@ -53,7 +53,7 @@ export function NumberCard({
     >
       <div className="flex min-h-[22px] flex-wrap items-center gap-x-2 gap-y-1.5">
         <span className="inline-flex items-center gap-1 rounded-pill bg-accent-tint px-2 py-[3px] text-[12px] font-extrabold tracking-[0.01em] text-accent-deeper">
-          {CATEGORY_LABELS[number.category]}
+          {categoryLabel(number.category)}
         </span>
         {number.popular ? (
           <span className="inline-flex items-center gap-1 rounded-pill bg-[#FFEFD6] px-2 py-[3px] text-[10.5px] font-extrabold uppercase tracking-[0.04em] text-[#9A5B00]">

@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from 'framer-motion';
-import { Clock, Nfc, QrCode, Store } from 'lucide-react';
+import { MessageCircle, Nfc, QrCode, Store } from 'lucide-react';
 import type { StorefrontCard } from '@/types';
 import { cn, formatPrice } from '@/lib/utils';
 import { heroCardTiles } from './storefront-card';
@@ -42,10 +42,16 @@ export function HeroNumberCard({ card, static: isStatic = false, className }: He
             <Nfc className="size-3.5" aria-hidden />
             eSIM
           </span>
-          <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-ink-muted">
-            <Clock className="size-4 text-accent-dark" aria-hidden />
-            Активация за 5 минут
-          </span>
+          {card.socialUnlimited ? (
+            <span
+              className="inline-flex items-center gap-1.5 rounded-pill border-[1.5px] border-accent-tint-border bg-good-tint px-2.5 py-1 text-[12px] font-extrabold text-accent-deeper"
+              aria-label="Безлимит на соцсети"
+              title="Безлимит на соцсети"
+            >
+              <MessageCircle className="size-4" aria-hidden />
+              ∞
+            </span>
+          ) : null}
         </div>
 
         <p className="mt-5 text-[11.5px] font-extrabold uppercase tracking-[0.12em] text-ink-muted">

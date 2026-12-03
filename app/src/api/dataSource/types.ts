@@ -12,10 +12,12 @@
  */
 
 import type {
+  ApiCategory,
   ApiNumber,
   ApiOrder,
   ApiStorefrontCard,
   ApiTariff,
+  CategoryInput,
   ChangePasswordRequest,
   ChangePasswordResponse,
   CreateOrderRequest,
@@ -70,13 +72,29 @@ export interface DataSource {
   deleteTariff(id: string, options?: RequestOptions): Promise<MutationOk>;
 
   /* --------------------------- витрина (герой) ---------------------------- */
-  /** Карточка-плашка на главной: публичное чтение (REST/Supabase). */
-  getStorefrontCard(options?: RequestOptions): Promise<ApiStorefrontCard>;
-  /** Полная замена полей карточки (только админ). */
-  updateStorefrontCard(
+  /** Карточки-плашки на главной: публичное чтение (REST/Supabase). */
+  listStorefrontCards(options?: RequestOptions): Promise<ApiStorefrontCard[]>;
+  /** Добавить карточку (только админ). */
+  createStorefrontCard(
     input: StorefrontCardInput,
     options?: RequestOptions,
   ): Promise<ApiStorefrontCard>;
+  /** Полная замена полей карточки (только админ). */
+  updateStorefrontCard(
+    id: string,
+    input: StorefrontCardInput,
+    options?: RequestOptions,
+  ): Promise<ApiStorefrontCard>;
+  /** Удалить карточку (только админ). */
+  deleteStorefrontCard(id: string, options?: RequestOptions): Promise<MutationOk>;
+
+  /* ------------------------------- категории ------------------------------- */
+  /** Справочник категорий: публичное чтение (витрина и формы админки). */
+  listCategories(options?: RequestOptions): Promise<ApiCategory[]>;
+  /** Добавить категорию (только админ). */
+  createCategory(input: CategoryInput, options?: RequestOptions): Promise<ApiCategory>;
+  /** Удалить категорию; сервер не даст, если в ней есть номера. */
+  deleteCategory(id: string, options?: RequestOptions): Promise<MutationOk>;
 
   /* -------------------------------- заказы -------------------------------- */
   /** Заказы админки; `status: 'all'`/не задан — все, `new`/`completed` — фильтр. */

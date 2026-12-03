@@ -5,10 +5,11 @@ import {
   ShoppingBag,
   Smartphone,
   Store,
+  Tags,
   Zap,
   type LucideIcon,
 } from 'lucide-react';
-import type { OrderStatus, NumberCategory, PreferredContact } from '@/types';
+import type { OrderStatus, PreferredContact } from '@/types';
 
 export interface AdminNavItem {
   /** Абсолютный путь раздела. */
@@ -24,6 +25,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { to: '/admin', label: 'Обзор', icon: LayoutDashboard, end: true },
   { to: '/admin/storefront', label: 'Витрина', icon: Store },
   { to: '/admin/numbers', label: 'Номера', icon: Smartphone },
+  { to: '/admin/categories', label: 'Категории', icon: Tags },
   { to: '/admin/tariffs', label: 'Тарифы', icon: Zap },
   { to: '/admin/orders', label: 'Заказы', icon: ShoppingBag },
   { to: '/admin/history', label: 'История', icon: History },
@@ -43,8 +45,6 @@ export const PREFERRED_CONTACT_LABELS: Record<PreferredContact, string> = {
   max: 'Max',
   call: 'Звонок',
 };
-
-export const CATEGORY_OPTIONS: readonly NumberCategory[] = ['красивые', 'зеркальные', 'простые'];
 
 /**
  * Сортировки списков в админке. Формат получения больше не фильтр: любой

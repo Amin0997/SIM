@@ -1,4 +1,4 @@
-import type { NumberCategory, PhoneNumber } from '@/types';
+import type { PhoneNumber } from '@/types';
 import { finalNumberPrice, numberDiscountPercent } from '@/lib/utils';
 
 /**
@@ -22,13 +22,6 @@ export const NUMBER_SORT_OPTIONS: readonly NumberSort[] = [
 ];
 
 export const DEFAULT_NUMBER_SORT: NumberSort = 'newest';
-
-export const NUMBER_CATEGORY_FILTERS: readonly { value: NumberCategory | 'all'; label: string }[] = [
-  { value: 'all', label: 'Все' },
-  { value: 'красивые', label: 'Красивые' },
-  { value: 'зеркальные', label: 'Зеркальные' },
-  { value: 'простые', label: 'Простые' },
-];
 
 /** Оставляем только цифры, максимум 6 — этого достаточно для любого поиска. */
 export function normalizeDigits(value: string): string {

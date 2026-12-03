@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CATEGORY_OPTIONS, type AdminSort } from '@/features/admin/constants';
+import { type AdminSort } from '@/features/admin/constants';
 import type { PhoneNumber, StorefrontCard, Tariff } from '@/types';
 import type {
   NumberInput,
@@ -30,7 +30,11 @@ export const numberFormSchema = z.object({
       (value) => digitsFromPhone(value).length === 10,
       'В номере должно быть 10 цифр после +7, например +7 (999) 777-77-77',
     ),
-  category: z.enum(CATEGORY_OPTIONS, { error: 'Выберите категорию' }),
+  category: z
+    .string()
+    .trim()
+    .min(1, 'Выберите категорию — если списка нет, создайте её в разделе «Категории»')
+    .max(40, 'Слишком длинное название категории'),
   basePrice: z
     .number({ error: 'Укажите базовую цену' })
     .int('Цена — целое число рублей')
@@ -53,7 +57,7 @@ export type NumberFormValues = z.infer<typeof numberFormSchema>;
 
 export const EMPTY_NUMBER_FORM: NumberFormValues = {
   number: '',
-  category: 'красивые',
+  category: '',
   basePrice: 4900,
   discountPercent: 0,
   manualPrice: '',
@@ -309,6 +313,12 @@ export const storefrontCardFormSchema = z.object({
     .min(0, 'Не может быть отрицательным')
     .max(100_000, 'Слишком большое значение'),
   minutesUnlimited: z.boolean(),
+  sms: z
+    .number({ error: 'Укажите СМС' })
+    .int('Целое число СМС')
+    .min(0, 'Не может быть отрицательным')
+    .max(100_000, 'Слишком большое значение'),
+  smsUnlimited: z.boolean(),
   socialUnlimited: z.boolean(),
   active: z.boolean(),
 });
@@ -323,6 +333,8 @@ export const EMPTY_STOREFRONT_CARD_FORM: StorefrontCardFormValues = {
   internetUnlimited: false,
   minutes: 600,
   minutesUnlimited: false,
+  sms: 300,
+  smsUnlimited: false,
   socialUnlimited: true,
   active: true,
 };
@@ -337,6 +349,8 @@ export function storefrontCardToFormValues(card: StorefrontCard): StorefrontCard
     internetUnlimited: card.internetUnlimited,
     minutes: card.minutes,
     minutesUnlimited: card.minutesUnlimited,
+    sms: card.sms,
+    smsUnlimited: card.smsUnlimited,
     socialUnlimited: card.socialUnlimited,
     active: card.active,
   };
@@ -345,8 +359,10 @@ export function storefrontCardToFormValues(card: StorefrontCard): StorefrontCard
 /** Значения формы → тело PUT /api/storefront-card (и таблицы Supabase). */
 export function storefrontCardFormToPayload(
   values: StorefrontCardFormValues,
+  sortOrder = 0,
 ): StorefrontCardInput {
   return {
+    sortOrder,
     number: formatPhoneDigits(digitsFromPhone(values.number)),
     tariffName: values.tariffName.trim(),
     tariffPrice:
@@ -357,6 +373,8 @@ export function storefrontCardFormToPayload(
     internetUnlimited: values.internetUnlimited,
     minutes: Math.max(0, Math.round(values.minutes)),
     minutesUnlimited: values.minutesUnlimited,
+    sms: Math.max(0, Math.round(values.sms)),
+    smsUnlimited: values.smsUnlimited,
     socialUnlimited: values.socialUnlimited,
     active: values.active,
   };

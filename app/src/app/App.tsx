@@ -20,6 +20,7 @@ const AdminPage = lazy(() => import('@/pages/admin/AdminPage'));
 const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage'));
 const AdminStorefrontPage = lazy(() => import('@/pages/admin/AdminStorefrontPage'));
 const AdminNumbersPage = lazy(() => import('@/pages/admin/AdminNumbersPage'));
+const AdminCategoriesPage = lazy(() => import('@/pages/admin/AdminCategoriesPage'));
 const AdminNumberEditorPage = lazy(() => import('@/pages/admin/AdminNumberEditorPage'));
 const AdminTariffsPage = lazy(() => import('@/pages/admin/AdminTariffsPage'));
 const AdminTariffEditorPage = lazy(() => import('@/pages/admin/AdminTariffEditorPage'));
@@ -51,6 +52,7 @@ export function App() {
             <Route index element={<AdminDashboardPage />} />
             <Route path="storefront" element={<AdminStorefrontPage />} />
             <Route path="numbers" element={<AdminNumbersPage />} />
+            <Route path="categories" element={<AdminCategoriesPage />} />
             <Route path="numbers/new" element={<AdminNumberEditorPage />} />
             <Route path="numbers/:id" element={<AdminNumberEditorPage />} />
             <Route path="tariffs" element={<AdminTariffsPage />} />

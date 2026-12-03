@@ -1,4 +1,5 @@
 import type {
+  Category,
   CustomerInfo,
   Order,
   OrderItem,
@@ -110,10 +111,19 @@ export interface OrdersQuery {
 
 /* ----------------------------- витрина (герой) ---------------------------- */
 
-/** Тело PUT /api/storefront-card: полная замена полей карточки на главной. */
-export type StorefrontCardInput = Omit<StorefrontCard, 'digits' | 'updatedAt'>;
+/** Тело POST/PUT /api/storefront-cards: поля карточки (id назначает сервер). */
+export type StorefrontCardInput = Omit<StorefrontCard, 'id' | 'digits' | 'updatedAt'>;
 
 export type ApiStorefrontCard = StorefrontCard;
+
+/* ------------------------------- категории -------------------------------- */
+
+export type ApiCategory = Category;
+
+/** Тело POST /api/categories. */
+export interface CategoryInput {
+  name: string;
+}
 
 /* --------------------------------- сессия -------------------------------- */
 
@@ -160,7 +170,8 @@ export const TAGS = {
   numbers: 'NumberList',
   tariffs: 'TariffList',
   orders: 'OrderList',
-  storefrontCard: 'StorefrontCard',
+  storefrontCards: 'StorefrontCardList',
+  categories: 'CategoryList',
   session: 'Session',
 } as const;
 

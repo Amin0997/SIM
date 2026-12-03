@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Flame, Pencil, Plus, RotateCcw, Search, Smartphone, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -18,7 +18,7 @@ import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui';
 import { useDeleteNumberMutation, useUpdateNumberMutation } from '@/api/apiSlice';
 import { queryErrorMessage } from '@/api/errors';
-import { useAllNumbers } from '@/api/hooks';
+import { useAllNumbers, useCategories } from '@/api/hooks';
 import type { PhoneNumber } from '@/types';
 import {
   AdminEmptyState,
@@ -26,10 +26,10 @@ import {
   AdminPageHeader,
   ConfirmDialog,
 } from '@/features/admin/components';
-import { CATEGORY_OPTIONS, NUMBER_SORT_OPTIONS, type AdminSort } from '@/features/admin/constants';
+import { NUMBER_SORT_OPTIONS, type AdminSort } from '@/features/admin/constants';
 import { sortAdminNumbers } from '@/features/admin/schemas';
 import {
-  CATEGORY_LABELS,
+  categoryLabel,
   digitsFromPhone,
   finalNumberPrice,
   formatPrice,
@@ -46,13 +46,18 @@ type CategoryFilter = PhoneNumber['category'] | 'all';
  */
 export default function AdminNumbersPage() {
   const numbers = useAllNumbers();
+  const categories = useCategories();
+  const [searchParams] = useSearchParams();
   const [updateNumber, updateState] = useUpdateNumberMutation();
   const [deleteNumber, deleteState] = useDeleteNumberMutation();
   const reduceMotion = useReducedMotion();
 
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<StatusFilter>('all');
-  const [category, setCategory] = useState<CategoryFilter>('all');
+  // Категорию можно открыть ссылкой из раздела «Категории»: /admin/numbers?category=...
+  const [category, setCategory] = useState<CategoryFilter>(
+    () => searchParams.get('category') ?? 'all',
+  );
   const [popularOnly, setPopularOnly] = useState(false);
   const [sort, setSort] = useState<AdminSort>('newest');
   const [pendingDelete, setPendingDelete] = useState<PhoneNumber | null>(null);
@@ -71,7 +76,7 @@ export default function AdminNumbersPage() {
       if (!q) return true;
       const byDigits = digitsQuery.length > 0 && numberDoc.digits.includes(digitsQuery);
       const byTags = numberDoc.tags.some((tag) => tag.toLowerCase().includes(q));
-      const byCategory = CATEGORY_LABELS[numberDoc.category].toLowerCase().includes(q);
+      const byCategory = categoryLabel(numberDoc.category).toLowerCase().includes(q);
       const byDescription = numberDoc.description?.toLowerCase().includes(q) ?? false;
       return byDigits || byTags || byCategory || byDescription;
     });
@@ -173,9 +178,9 @@ export default function AdminNumbersPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Все категории</SelectItem>
-                  {CATEGORY_OPTIONS.map((option) => (
-                    <SelectItem key={option} value={option}>
-                      {CATEGORY_LABELS[option]}
+                  {categories.items.map((option) => (
+                    <SelectItem key={option.id} value={option.name}>
+                      {option.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -300,7 +305,7 @@ export default function AdminNumbersPage() {
                           </td>
                           <td className="px-3 py-3">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <Badge variant="secondary">{CATEGORY_LABELS[numberDoc.category]}</Badge>
+                              <Badge variant="secondary">{categoryLabel(numberDoc.category)}</Badge>
                               {numberDoc.popular ? (
                                 <Badge variant="mint" size="sm" className="gap-1">
                                   <Flame aria-hidden />
@@ -393,7 +398,7 @@ export default function AdminNumbersPage() {
                             {numberDoc.number}
                           </p>
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                            <Badge variant="secondary">{CATEGORY_LABELS[numberDoc.category]}</Badge>
+                            <Badge variant="secondary">{categoryLabel(numberDoc.category)}</Badge>
                             {numberDoc.popular ? (
                               <Badge variant="mint" size="sm" className="gap-1">
                                 <Flame aria-hidden />

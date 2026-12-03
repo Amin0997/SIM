@@ -20,10 +20,12 @@ import { isApiError } from '@/api/client';
 import { dataSource } from '@/api/dataSource';
 import type { ApiErrorBody } from '@/api/types';
 import type {
+  ApiCategory,
   ApiNumber,
   ApiOrder,
   ApiStorefrontCard,
   ApiTariff,
+  CategoryInput,
   ChangePasswordRequest,
   ChangePasswordResponse,
   CreateOrderRequest,
@@ -112,7 +114,8 @@ export const apiSlice = createApi({
     'TariffList',
     'Order',
     'OrderList',
-    'StorefrontCard',
+    'StorefrontCardList',
+    'CategoryList',
     'Session',
   ],
   endpoints: (builder) => ({
@@ -185,16 +188,45 @@ export const apiSlice = createApi({
     }),
 
     /* --------------------------- витрина (герой) -------------------------- */
-    /** Карточка-плашка на главной: читают и витрина, и админка. */
-    getStorefrontCard: builder.query<ApiStorefrontCard, void>({
-      queryFn: (_arg, { signal }) => runQuery(() => dataSource.getStorefrontCard(), signal),
-      providesTags: [{ type: 'StorefrontCard', id: 'CARD' }],
+    /** Карточки-плашки на главной: читают и карусель, и админка. */
+    getStorefrontCards: builder.query<ApiStorefrontCard[], void>({
+      queryFn: (_arg, { signal }) => runQuery(() => dataSource.listStorefrontCards(), signal),
+      providesTags: [{ type: 'StorefrontCardList', id: 'LIST' }],
+    }),
+    createStorefrontCard: builder.mutation<ApiStorefrontCard, StorefrontCardInput>({
+      queryFn: (body, { signal }) =>
+        runQuery(() => dataSource.createStorefrontCard(body), signal),
+      invalidatesTags: [{ type: 'StorefrontCardList', id: 'LIST' }],
     }),
     /** Полная замена карточки — доступна только с сессией админа. */
-    updateStorefrontCard: builder.mutation<ApiStorefrontCard, StorefrontCardInput>({
-      queryFn: (body, { signal }) =>
-        runQuery(() => dataSource.updateStorefrontCard(body), signal),
-      invalidatesTags: [{ type: 'StorefrontCard', id: 'CARD' }],
+    updateStorefrontCard: builder.mutation<
+      ApiStorefrontCard,
+      { id: string; input: StorefrontCardInput }
+    >({
+      queryFn: ({ id, input }, { signal }) =>
+        runQuery(() => dataSource.updateStorefrontCard(id, input), signal),
+      invalidatesTags: [{ type: 'StorefrontCardList', id: 'LIST' }],
+    }),
+    deleteStorefrontCard: builder.mutation<MutationOk, string>({
+      queryFn: (id, { signal }) => runQuery(() => dataSource.deleteStorefrontCard(id), signal),
+      invalidatesTags: (_result, _error, id) => [
+        { type: 'StorefrontCardList', id: 'LIST' },
+        { type: 'StorefrontCardList', id },
+      ],
+    }),
+
+    /* ------------------------------ категории ----------------------------- */
+    getCategories: builder.query<ApiCategory[], void>({
+      queryFn: (_arg, { signal }) => runQuery(() => dataSource.listCategories(), signal),
+      providesTags: [{ type: 'CategoryList', id: 'LIST' }],
+    }),
+    createCategory: builder.mutation<ApiCategory, CategoryInput>({
+      queryFn: (body, { signal }) => runQuery(() => dataSource.createCategory(body), signal),
+      invalidatesTags: [{ type: 'CategoryList', id: 'LIST' }],
+    }),
+    deleteCategory: builder.mutation<MutationOk, string>({
+      queryFn: (id, { signal }) => runQuery(() => dataSource.deleteCategory(id), signal),
+      invalidatesTags: [{ type: 'CategoryList', id: 'LIST' }],
     }),
 
     /* ------------------------------ заказы ------------------------------ */
@@ -285,8 +317,13 @@ export const {
   useCreateTariffMutation,
   useUpdateTariffMutation,
   useDeleteTariffMutation,
-  useGetStorefrontCardQuery,
+  useGetStorefrontCardsQuery,
+  useCreateStorefrontCardMutation,
   useUpdateStorefrontCardMutation,
+  useDeleteStorefrontCardMutation,
+  useGetCategoriesQuery,
+  useCreateCategoryMutation,
+  useDeleteCategoryMutation,
   useGetOrdersQuery,
   useCreateOrderMutation,
   useCompleteOrderMutation,

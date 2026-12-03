@@ -2,7 +2,17 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Flame, Percent, Save, Smartphone, Tag, Trash2, Wand2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Flame,
+  Percent,
+  Save,
+  Smartphone,
+  Tag,
+  Trash2,
+  Wand2,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
@@ -28,14 +38,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui';
 import { useCreateNumberMutation, useUpdateNumberMutation } from '@/api/apiSlice';
 import { queryErrorMessage, queryFieldError } from '@/api/errors';
-import { useAllNumbers } from '@/api/hooks';
+import { useAllNumbers, useCategories } from '@/api/hooks';
 import type { PhoneNumber } from '@/types';
 import {
   AdminEmptyState,
   AdminPageHeader,
   FormFieldError,
 } from '@/features/admin/components';
-import { CATEGORY_OPTIONS } from '@/features/admin/constants';
 import {
   EMPTY_NUMBER_FORM,
   numberFormSchema,
@@ -46,7 +55,7 @@ import {
   type NumberFormValues,
 } from '@/features/admin/schemas';
 import {
-  CATEGORY_LABELS,
+  categoryLabel,
   digitsFromPhone,
   finalNumberPrice,
   formatPhoneDigits,
@@ -64,6 +73,7 @@ export default function AdminNumberEditorPage() {
 function NumberEditor({ id }: { id?: string }) {
   const navigate = useNavigate();
   const numbers = useAllNumbers();
+  const categories = useCategories();
   const [createNumber, createState] = useCreateNumberMutation();
   const [updateNumber, updateState] = useUpdateNumberMutation();
   const [formError, setFormError] = useState<string | null>(null);
@@ -240,6 +250,28 @@ function NumberEditor({ id }: { id?: string }) {
           </p>
         ) : null}
 
+        {!categories.isLoading && categories.items.length === 0 ? (
+          <div
+            role="alert"
+            className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          >
+            <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden />
+            <div>
+              <p className="font-bold">Сначала добавьте категорию</p>
+              <p className="mt-0.5 leading-relaxed">
+                Без категории номер добавить нельзя. Откройте раздел{' '}
+                <Link
+                  to="/admin/categories"
+                  className="font-bold underline decoration-2 underline-offset-2"
+                >
+                  «Категории»
+                </Link>{' '}
+                и создайте первую категорию.
+              </p>
+            </div>
+          </div>
+        ) : null}
+
         <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="space-y-4">
             <Card>
@@ -299,9 +331,9 @@ function NumberEditor({ id }: { id?: string }) {
                           <SelectValue placeholder="Категория" />
                         </SelectTrigger>
                         <SelectContent>
-                          {CATEGORY_OPTIONS.map((option) => (
-                            <SelectItem key={option} value={option}>
-                              {CATEGORY_LABELS[option]}
+                          {categories.items.map((option) => (
+                            <SelectItem key={option.id} value={option.name}>
+                              {option.name}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -540,7 +572,7 @@ function NumberEditor({ id }: { id?: string }) {
                     : 'Скидка не задана — показывается базовая цена.'}
               </p>
               <div className="mt-3 flex flex-wrap gap-1.5">
-                <Badge variant="secondary">{CATEGORY_LABELS[values.category] ?? '—'}</Badge>
+                <Badge variant="secondary">{categoryLabel(values.category)}</Badge>
                 <Badge variant="outline">eSIM или салон</Badge>
                 {values.active ? (
                   <Badge variant="muted">Активен</Badge>
