@@ -28,6 +28,7 @@ app/ (GitHub Pages)  ──supabase-js──►  Supabase Cloud
 | `supabase/migrations/20261130090200_rpc_create_order.sql` | Публичный RPC `create_order(payload jsonb)` — единственный способ создать заказ. |
 | `supabase/migrations/20261130090300_rpc_complete_order_and_view.sql` | Админский RPC `complete_order(order_id)` + view `orders_with_items`. |
 | `supabase/seed.sql` | Намеренно пустой: каталог наполняется из админки (демо-данных в боевой базе нет). |
+| `supabase/import-numbers.sql` | Импорт каталога из таблицы заказчика: 312 номеров, категории «Серебро»/«Бронза», 34 популярных. Идемпотентно (upsert по digits). |
 | `supabase/verify.sql` | Read-only проверки после деплоя (кол-во строк, цены, RLS, политики, функции). |
 | `supabase/.gitignore` | Игнорирует `.temp`, `.branches`, `.env`. |
 
