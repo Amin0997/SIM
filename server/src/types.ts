@@ -71,6 +71,38 @@ export interface Tariff {
   createdAt: string;
 }
 
+/**
+ * Карточка-витрина на главной странице (герой справа). Заполняется в админке
+ * (раздел «Витрина»): номер, тариф и пакеты выводятся на главной как есть.
+ *
+ * Это не товар каталога, а рекламная «плашка»: номер здесь может быть любым
+ * (в том числе демонстрационным), поэтому отдельного id/цены номера нет.
+ */
+export interface StorefrontCard {
+  /** Человекочитаемый номер: '+7 999 777-77-77'. */
+  number: string;
+  /** 10 цифр без кода страны — для проверки/уникальности в форме. */
+  digits: string;
+  /** Название тарифа на плашке. Пустая строка — не показывать строку тарифа. */
+  tariffName: string;
+  /** Абонентская плата, ₽/мес; null — не показывать цену. */
+  tariffPrice: number | null;
+  /** Интернет, ГБ (если internetUnlimited === false). */
+  internetGb: number;
+  /** Безлимитный интернет — плитка «∞ интернет». */
+  internetUnlimited: boolean;
+  /** Минуты (если minutesUnlimited === false). */
+  minutes: number;
+  /** Безлимитные минуты — плитка «∞ минуты». */
+  minutesUnlimited: boolean;
+  /** Отдельный тогл «Безлимит на соцсети» — плитка «∞ соцсети». */
+  socialUnlimited: boolean;
+  /** false — показываем заглушку по умолчанию вместо заполненной карточки. */
+  active: boolean;
+  /** ISO-строка последнего сохранения из админки. */
+  updatedAt: string;
+}
+
 /** Способ получения заказа. Валиден для ЛЮБОГО товара: eSIM или салон. */
 export type DeliveryMethod = 'eSIM' | 'салон';
 
@@ -161,6 +193,8 @@ export interface Database {
   numbers: PhoneNumber[];
   tariffs: Tariff[];
   orders: Order[];
+  /** Карточка-витрина на главной (заполняется в админке). */
+  storefrontCard: StorefrontCard;
   settings: {
     admin: AdminAccount;
     stats: Stats;

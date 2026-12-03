@@ -58,16 +58,17 @@ select t.id as tariff_id, t.name, count(p.id) as packages,
  group by t.id, t.name
  order by t.created_at;
 
--- 6. RLS включён на всех таблицах public (6 строк, rls_enabled = true).
+-- 6. RLS включён на всех таблицах public (7 строк, rls_enabled = true).
 select c.relname as table_name, c.relrowsecurity as rls_enabled
   from pg_class c
   join pg_namespace n on n.oid = c.relnamespace
  where n.nspname = 'public'
-   and c.relname in ('admin_users', 'numbers', 'tariffs', 'tariff_packages', 'orders', 'order_items')
+   and c.relname in ('admin_users', 'numbers', 'tariffs', 'tariff_packages', 'orders',
+                     'order_items', 'storefront_card')
  order by c.relname;
 
--- 7. Список политик RLS (19 политик: 4 admin_users + 4 numbers + 4 tariffs
---    + 4 tariff_packages + 2 orders + 1 order_items).
+-- 7. Список политик RLS (22 политики: 4 admin_users + 4 numbers + 4 tariffs
+--    + 4 tariff_packages + 2 orders + 1 order_items + 3 storefront_card).
 select tablename, policyname, cmd, roles
   from pg_policies
  where schemaname = 'public'
@@ -112,3 +113,9 @@ select id, number, active, popular
   from public.numbers
  where popular
  order by id;
+
+-- 12. Карточка-витрина на главной (миграция 20261202120000_storefront_card.sql):
+--     одна строка id = 'main' с заглушкой из миграции.
+select id, number, tariff_name, tariff_price, internet_gb, internet_unlimited,
+       minutes, minutes_unlimited, social_unlimited, active, updated_at
+  from public.storefront_card;

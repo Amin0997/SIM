@@ -27,6 +27,7 @@ import { writeSessionToken } from '@/api/session';
 import type {
   ApiNumber,
   ApiOrder,
+  ApiStorefrontCard,
   ApiTariff,
   ChangePasswordRequest,
   ChangePasswordResponse,
@@ -38,6 +39,7 @@ import type {
   NumberInput,
   NumberPatch,
   OrdersQuery,
+  StorefrontCardInput,
   TariffInput,
   TariffPackageInput,
   TariffPatch,
@@ -430,6 +432,40 @@ function toApiOrder(row: OrderRow): ApiOrder {
   };
 }
 
+/** Строка единственной карточки-витрины (id = 'main'). */
+interface StorefrontCardRow {
+  id: string;
+  number: string;
+  tariff_name: string;
+  tariff_price: number | null;
+  internet_gb: number;
+  internet_unlimited: boolean;
+  minutes: number;
+  minutes_unlimited: boolean;
+  social_unlimited: boolean;
+  active: boolean;
+  updated_at: string;
+}
+
+/** Ключ единственной строки таблицы storefront_card. */
+const STOREFRONT_CARD_ID = 'main';
+
+function toApiStorefrontCard(row: StorefrontCardRow): ApiStorefrontCard {
+  return {
+    number: row.number,
+    digits: digitsFromPhone(row.number),
+    tariffName: row.tariff_name ?? '',
+    tariffPrice: row.tariff_price,
+    internetGb: Number(row.internet_gb ?? 0),
+    internetUnlimited: Boolean(row.internet_unlimited),
+    minutes: Number(row.minutes ?? 0),
+    minutesUnlimited: Boolean(row.minutes_unlimited),
+    socialUnlimited: Boolean(row.social_unlimited),
+    active: Boolean(row.active),
+    updatedAt: row.updated_at,
+  };
+}
+
 /* ------------------------------- хелперы БД ------------------------------- */
 
 function normalizeDigitsOrThrow(number: string): string {
@@ -714,6 +750,48 @@ export const supabaseDataSource: DataSource = {
     if (error) throw toApiError(error);
     if (!data) throw notFound(`Тариф ${id} не найден`);
     return { ok: true, id };
+  },
+
+  /* --------------------------- витрина (герой) ---------------------------- */
+  async getStorefrontCard(options = {}): Promise<ApiStorefrontCard> {
+    throwIfAborted(options.signal);
+    const { data, error } = await getSupabaseClient()
+      .from('storefront_card')
+      .select('*')
+      .eq('id', STOREFRONT_CARD_ID)
+      .maybeSingle();
+    if (error) throw toApiError(error);
+    // Строки ещё нет (миграция применена, но админ не сохранял) — RLS/миграция
+    // создают дефолтную строку, поэтому это скорее «данных нет»; UI покажет
+    // заглушку по ошибке запроса, а админка предложит заполнить карточку.
+    if (!data) throw notFound('Карточка витрины ещё не заполнена');
+    return toApiStorefrontCard(data as StorefrontCardRow);
+  },
+
+  async updateStorefrontCard(input: StorefrontCardInput): Promise<ApiStorefrontCard> {
+    await requireSession();
+    const digits = normalizeDigitsOrThrow(input.number);
+    const row = {
+      id: STOREFRONT_CARD_ID,
+      number: formatPhoneDigits(digits),
+      tariff_name: input.tariffName.trim(),
+      tariff_price:
+        input.tariffPrice === null ? null : Math.max(0, Math.round(input.tariffPrice)),
+      internet_gb: Math.max(0, Math.round(input.internetGb)),
+      internet_unlimited: input.internetUnlimited,
+      minutes: Math.max(0, Math.round(input.minutes)),
+      minutes_unlimited: input.minutesUnlimited,
+      social_unlimited: input.socialUnlimited,
+      active: input.active,
+      updated_at: new Date().toISOString(),
+    };
+    const { data, error } = await getSupabaseClient()
+      .from('storefront_card')
+      .upsert(row, { onConflict: 'id' })
+      .select('*')
+      .single();
+    if (error) throw toApiError(error);
+    return toApiStorefrontCard(data as StorefrontCardRow);
   },
 
   /* -------------------------------- заказы -------------------------------- */

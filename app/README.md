@@ -77,6 +77,7 @@ src/api/
     supabase.ts      реализация на @supabase/supabase-js (таблицы + RPC + Auth)
     index.ts         выбор реализации по DATA_MODE
   apiSlice.ts        RTK Query: endpoints через dataSource.queryFn, теги/хуки прежние
+                     (номера, тарифы, заказы, сессия + карточка витрины)
   hooks.ts           useAllNumbers / useActiveNumbers / useAllTariffs / ... / useOrders
   errors.ts          текст ошибки для toast/полей формы
   client.ts          REST-транспорт (fetch + Bearer + ApiError) — только для rest.ts
@@ -131,6 +132,7 @@ API» и блок демо-пароля скрыты.
 | `/faq` | Вопросы и ответы, контакты, документы |
 | `/checkout` | Оформление заказа (номер заказа присваивает бэкенд) |
 | `/admin` | Админ-панель (вход по паролю; по умолчанию REST — `admin`) |
+| `/admin/storefront` | «Витрина»: карточка на главной (номер, тариф, безлимиты) |
 
 На GitHub Pages сайт живёт в подпапке `/SIM/`: `BrowserRouter basename` берётся из
 `VITE_BASE_PATH` (`/SIM`), а прямые ссылки (`/SIM/numbers`) работают через SPA-fallback
@@ -210,6 +212,8 @@ npm run preview                   # http://localhost:4173/SIM/
 | POST/PATCH/DELETE | `/api/tariffs(/:id)` | Bearer | CRUD тарифов с пакетами |
 | POST | `/api/orders` | публично | создание заказа, цены считает сервер |
 | GET/DELETE | `/api/orders(/:id)` | Bearer | заказы в админке |
+| GET | `/api/storefront-card` | публично | карточка-витрина на главной |
+| PUT | `/api/storefront-card` | Bearer | полная замена карточки-витрины |
 | POST | `/api/auth/login` | публично | `{ password }` → `{ token, expiresAt }` |
 | GET | `/api/auth/me` | Bearer | проверка сессии после перезагрузки |
 | POST | `/api/auth/logout` | Bearer | выход |
@@ -255,6 +259,10 @@ screenshots/audit/ снимки UI-аудита
 ## Админка
 
 - **Обзор** — счётчики (номера, тарифы, заказы, сумма) и последние заказы.
+- **Витрина** — карточка справа на главной: номер, название/цена тарифа, интернет и минуты,
+  отдельные тоглы «Безлимит» и «Безлимит на соцсети», флаг «Показывать на главной».
+  Справа — живой предпросмотр той же карточки; сохранение сразу обновляет главную
+  (REST: `PUT /api/storefront-card`, Supabase: таблица `storefront_card`, строка `main`).
 - **Номера** — поиск, фильтры (статус/категория), сортировка (цена/скидка/новые),
   переключение активности, удаление. Редактор: номер, категория, базовая цена,
   скидка %, ручная цена (перекрывает скидку), теги, описание, активность.

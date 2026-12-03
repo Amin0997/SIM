@@ -1,7 +1,13 @@
 import { z } from 'zod';
 import { CATEGORY_OPTIONS, type AdminSort } from '@/features/admin/constants';
-import type { PhoneNumber, Tariff } from '@/types';
-import type { NumberInput, NumberPatch, TariffInput, TariffPackageInput } from '@/api/types';
+import type { PhoneNumber, StorefrontCard, Tariff } from '@/types';
+import type {
+  NumberInput,
+  NumberPatch,
+  StorefrontCardInput,
+  TariffInput,
+  TariffPackageInput,
+} from '@/api/types';
 import { createId, digitsFromPhone, finalNumberPrice, formatPhoneDigits, numberDiscountPercent } from '@/lib/utils';
 
 /* --------------------------------- номера -------------------------------- */
@@ -271,6 +277,89 @@ export function tariffFormToPatch(values: TariffFormValues, existing: Tariff): P
 function packageKey(pkg: TariffPackageFormValues): string {
   const payload = packageFormToPayload(pkg);
   return JSON.stringify(payload);
+}
+
+/* -------------------------------- витрина -------------------------------- */
+
+/**
+ * Карточка на главной (герой справа). Номер — любой, это рекламная плашка, а
+ * не товар каталога. «Безлимит» — отдельные тоглы для интернета и минут, плюс
+ * отдельный тогл «Безлимит на соцсети» (как просил заказчик).
+ */
+export const storefrontCardFormSchema = z.object({
+  number: z
+    .string()
+    .trim()
+    .min(1, 'Введите номер телефона')
+    .refine(
+      (value) => digitsFromPhone(value).length === 10,
+      'В номере должно быть 10 цифр после +7, например +7 (999) 777-77-77',
+    ),
+  tariffName: z.string().trim().max(80, 'Не длиннее 80 символов'),
+  tariffPrice: optionalMoney,
+  internetGb: z
+    .number({ error: 'Укажите ГБ' })
+    .int('Целое число ГБ')
+    .min(0, 'Не может быть отрицательным')
+    .max(100_000, 'Слишком большое значение'),
+  internetUnlimited: z.boolean(),
+  minutes: z
+    .number({ error: 'Укажите минуты' })
+    .int('Целое число минут')
+    .min(0, 'Не может быть отрицательным')
+    .max(100_000, 'Слишком большое значение'),
+  minutesUnlimited: z.boolean(),
+  socialUnlimited: z.boolean(),
+  active: z.boolean(),
+});
+
+export type StorefrontCardFormValues = z.infer<typeof storefrontCardFormSchema>;
+
+export const EMPTY_STOREFRONT_CARD_FORM: StorefrontCardFormValues = {
+  number: '',
+  tariffName: '',
+  tariffPrice: '',
+  internetGb: 30,
+  internetUnlimited: false,
+  minutes: 600,
+  minutesUnlimited: false,
+  socialUnlimited: true,
+  active: true,
+};
+
+/** Карточка из API ↔ значения формы. */
+export function storefrontCardToFormValues(card: StorefrontCard): StorefrontCardFormValues {
+  return {
+    number: card.number,
+    tariffName: card.tariffName,
+    tariffPrice: card.tariffPrice === null ? '' : String(card.tariffPrice),
+    internetGb: card.internetGb,
+    internetUnlimited: card.internetUnlimited,
+    minutes: card.minutes,
+    minutesUnlimited: card.minutesUnlimited,
+    socialUnlimited: card.socialUnlimited,
+    active: card.active,
+  };
+}
+
+/** Значения формы → тело PUT /api/storefront-card (и таблицы Supabase). */
+export function storefrontCardFormToPayload(
+  values: StorefrontCardFormValues,
+): StorefrontCardInput {
+  return {
+    number: formatPhoneDigits(digitsFromPhone(values.number)),
+    tariffName: values.tariffName.trim(),
+    tariffPrice:
+      values.tariffPrice.trim() === ''
+        ? null
+        : Math.max(0, Math.round(Number(values.tariffPrice))),
+    internetGb: Math.max(0, Math.round(values.internetGb)),
+    internetUnlimited: values.internetUnlimited,
+    minutes: Math.max(0, Math.round(values.minutes)),
+    minutesUnlimited: values.minutesUnlimited,
+    socialUnlimited: values.socialUnlimited,
+    active: values.active,
+  };
 }
 
 /* ------------------------------ сортировки ------------------------------- */

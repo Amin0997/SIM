@@ -244,6 +244,46 @@ const phoneSchema = z
   .transform(normalizeDigits);
 
 // ---------------------------------------------------------------------------
+// Storefront card (главная страница, раздел админки «Витрина»)
+// ---------------------------------------------------------------------------
+
+/**
+ * Тело PUT /api/storefront-card — карточка-плашка на главной.
+ * Все поля обязательны (это полная замена), номер нормализуется до 10 цифр.
+ * tariffPrice: null — цену не показывать; tariffName: '' — строку тарифа скрыть.
+ */
+export const storefrontCardSchema = z.strictObject({
+  number: z
+    .string({ error: 'Номер: укажите номер' })
+    .transform(normalizeDigits)
+    .refine(
+      (digits) => /^\d{10}$/.test(digits),
+      'Номер должен содержать 10 цифр после +7 (например +7 999 777-77-77)',
+    ),
+  tariffName: z
+    .string({ error: 'Тариф: укажите название' })
+    .trim()
+    .max(80, 'Название тарифа: не больше 80 символов'),
+  tariffPrice: z.union([money('Цена тарифа'), z.null()]),
+  internetGb: z
+    .number({ error: 'Интернет: укажите ГБ' })
+    .int('Интернет: целое число ГБ')
+    .min(0, 'Интернет: не может быть отрицательным')
+    .max(100_000, 'Интернет: слишком большое значение'),
+  internetUnlimited: z.boolean({ error: 'internetUnlimited: должно быть boolean' }),
+  minutes: z
+    .number({ error: 'Минуты: укажите количество' })
+    .int('Минуты: целое число')
+    .min(0, 'Минуты: не могут быть отрицательными')
+    .max(100_000, 'Минуты: слишком большое значение'),
+  minutesUnlimited: z.boolean({ error: 'minutesUnlimited: должно быть boolean' }),
+  socialUnlimited: z.boolean({ error: 'socialUnlimited: должно быть boolean' }),
+  active: z.boolean({ error: 'active: должно быть boolean' }),
+});
+
+export type StorefrontCardInput = z.infer<typeof storefrontCardSchema>;
+
+// ---------------------------------------------------------------------------
 // Orders
 // ---------------------------------------------------------------------------
 

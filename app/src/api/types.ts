@@ -1,4 +1,12 @@
-import type { CustomerInfo, Order, OrderItem, PhoneNumber, Tariff, TariffPackage } from '@/types';
+import type {
+  CustomerInfo,
+  Order,
+  OrderItem,
+  PhoneNumber,
+  StorefrontCard,
+  Tariff,
+  TariffPackage,
+} from '@/types';
 
 /**
  * Типы запросов/ответов HTTP API MegaTon.
@@ -100,6 +108,13 @@ export interface OrdersQuery {
   limit?: number;
 }
 
+/* ----------------------------- витрина (герой) ---------------------------- */
+
+/** Тело PUT /api/storefront-card: полная замена полей карточки на главной. */
+export type StorefrontCardInput = Omit<StorefrontCard, 'digits' | 'updatedAt'>;
+
+export type ApiStorefrontCard = StorefrontCard;
+
 /* --------------------------------- сессия -------------------------------- */
 
 export interface LoginRequest {
@@ -145,6 +160,7 @@ export const TAGS = {
   numbers: 'NumberList',
   tariffs: 'TariffList',
   orders: 'OrderList',
+  storefrontCard: 'StorefrontCard',
   session: 'Session',
 } as const;
 

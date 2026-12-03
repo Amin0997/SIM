@@ -13,6 +13,7 @@ import { apiRequest } from '@/api/client';
 import type {
   ApiNumber,
   ApiOrder,
+  ApiStorefrontCard,
   ApiTariff,
   ChangePasswordRequest,
   ChangePasswordResponse,
@@ -25,6 +26,7 @@ import type {
   NumberInput,
   NumberPatch,
   OrdersQuery,
+  StorefrontCardInput,
   TariffInput,
   TariffPatch,
 } from '@/api/types';
@@ -105,6 +107,19 @@ export const restDataSource: DataSource = {
   deleteTariff(id, options = {}) {
     return apiRequest<MutationOk>(`/tariffs/${encodeURIComponent(id)}`, {
       method: 'DELETE',
+      signal: options.signal,
+    });
+  },
+
+  /* --------------------------- витрина (герой) ---------------------------- */
+  getStorefrontCard(options = {}) {
+    return apiRequest<ApiStorefrontCard>('/storefront-card', { signal: options.signal });
+  },
+
+  updateStorefrontCard(input: StorefrontCardInput, options = {}) {
+    return apiRequest<ApiStorefrontCard>('/storefront-card', {
+      method: 'PUT',
+      body: input,
       signal: options.signal,
     });
   },

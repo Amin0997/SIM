@@ -143,7 +143,27 @@ CHECK-констрейнты: `customer` — объект с обязатель�
 (т.е. view доступна только админу). Удобна для админки; альтернатива — вложенный select
 `orders?select=*,order_items(*)`.
 
-### 3.8 Индексы
+### 3.8 `storefront_card` — карточка на главной
+
+| Колонка | Тип | Ограничения / смысл |
+|---|---|---|
+| `id` | `text` | PK, всегда `'main'` — строка одна |
+| `number` | `text` | not null: номер на плашке `+7 912 345-67-89` |
+| `tariff_name` | `text` | not null default `''` — название тарифа |
+| `tariff_price` | `integer` | null, `>= 0`; **null = цену не показывать** |
+| `internet_gb` | `integer` | not null default `30`, `>= 0` |
+| `internet_unlimited` | `boolean` | not null default `false` — плитка «∞ интернет» |
+| `minutes` | `integer` | not null default `600`, `>= 0` |
+| `minutes_unlimited` | `boolean` | not null default `false` — плитка «∞ минуты» |
+| `social_unlimited` | `boolean` | not null default `true` — отдельный безлимит на соцсети |
+| `active` | `boolean` | not null default `true`; false — на главной заглушка |
+| `updated_at` | `timestamptz` | not null default `now()`, триггер |
+
+Заполняется в админке в разделе «Витрина» (`upsert` строки `main`). Это рекламная
+плашка, а не товар каталога: заказ из неё не создаётся. Миграция
+`20261202120000_storefront_card.sql` сразу вставляет заглушку из прежней вёрстки.
+
+### 3.9 Индексы
 
 `numbers(active, category)`, `numbers(suffix)`, GIN-trigram `numbers(digits)` и `numbers(number)`
 (если в проекте включён `pg_trgm`; иначе индексы пропускаются), `tariffs(active, popular)`,
@@ -165,6 +185,7 @@ CHECK-констрейнты: `customer` — объект с обязатель�
 | `orders` | только `is_admin()` | **политики нет** → прямой insert запрещён (создаёт RPC) | **политики нет** → только RPC `complete_order` | только `is_admin()` |
 | `order_items` | только `is_admin()` | **политики нет** → только RPC `create_order` | нет | нет (каскад от `orders`) |
 | `admin_users` | только `is_admin()` | только `is_admin()` | только `is_admin()` | только `is_admin()` |
+| `storefront_card` | `anon`+`authenticated`: только `active = true` или `is_admin()` | только `is_admin()` | только `is_admin()` | политики нет (строка одна, удалять нельзя) |
 
 Интерпретация:
 
@@ -365,7 +386,7 @@ supabase db query --remote --read-only --file supabase/verify.sql
 Или Dashboard → SQL Editor → вставить `supabase/verify.sql`.
 
 Ожидаемо: `numbers = 24`, `tariffs = 12`, `tariff_packages = 16`, `active_numbers = 24`,
-`final_price` для `megafon-3333333` = `10707`, 19 политик, RLS включён на 6 таблицах.
+`final_price` для `megafon-3333333` = `10707`, 22 политики, RLS включён на 7 таблицах.
 `admin_users` пока пуст — заполним на шаге 4.
 
 ### Шаг 4. Создать админ-пользователя
@@ -521,7 +542,7 @@ curl -sS -X POST "$SUPABASE_URL/rest/v1/rpc/complete_order" \
 select tablename, policyname, cmd, roles
   from pg_policies
  where schemaname = 'public'
- order by tablename, policyname;   -- ожидается 19 строк
+ order by tablename, policyname;   -- ожидается 22 строки
 ```
 
 **8.8. Тест «снят с продажи»:** в SQL Editor `update public.numbers set active = false where id = 'megafon-9999999';`
@@ -593,7 +614,7 @@ supabase stop
 
 - [ ] `supabase login` + `supabase link --project-ref <ref>`
 - [ ] `supabase db push --remote --include-seed` — 4 миграции + seed;
-- [ ] `supabase/verify.sql` — 24/12/16 строк, RLS on, 19 политик;
+- [ ] `supabase/verify.sql` — 24/12/16 строк, RLS on, 22 политики;
 - [ ] создан auth-пользователь `admin@megaton.local`, его uid добавлен в `admin_users`;
 - [ ] публичная регистрация выключена, Site URL = GitHub Pages;
 - [ ] в GitHub Secrets заданы `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_ADMIN_EMAIL`;

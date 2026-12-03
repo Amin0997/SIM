@@ -22,6 +22,7 @@ import type { ApiErrorBody } from '@/api/types';
 import type {
   ApiNumber,
   ApiOrder,
+  ApiStorefrontCard,
   ApiTariff,
   ChangePasswordRequest,
   ChangePasswordResponse,
@@ -33,6 +34,7 @@ import type {
   NumberInput,
   NumberPatch,
   OrdersQuery,
+  StorefrontCardInput,
   TariffInput,
   TariffPatch,
 } from '@/api/types';
@@ -103,7 +105,16 @@ export const apiSlice = createApi({
   reducerPath: 'api',
   // Всё ходит через dataSource (queryFn), поэтому baseQuery не используется.
   baseQuery: fakeBaseQuery<FetchBaseQueryError>(),
-  tagTypes: ['Number', 'NumberList', 'Tariff', 'TariffList', 'Order', 'OrderList', 'Session'],
+  tagTypes: [
+    'Number',
+    'NumberList',
+    'Tariff',
+    'TariffList',
+    'Order',
+    'OrderList',
+    'StorefrontCard',
+    'Session',
+  ],
   endpoints: (builder) => ({
     /* ------------------------------ номера ------------------------------ */
     getNumbers: builder.query<ApiNumber[], NumbersQuery | void>({
@@ -171,6 +182,19 @@ export const apiSlice = createApi({
         { type: 'TariffList', id: 'LIST' },
         { type: 'OrderList', id: 'LIST' },
       ],
+    }),
+
+    /* --------------------------- витрина (герой) -------------------------- */
+    /** Карточка-плашка на главной: читают и витрина, и админка. */
+    getStorefrontCard: builder.query<ApiStorefrontCard, void>({
+      queryFn: (_arg, { signal }) => runQuery(() => dataSource.getStorefrontCard(), signal),
+      providesTags: [{ type: 'StorefrontCard', id: 'CARD' }],
+    }),
+    /** Полная замена карточки — доступна только с сессией админа. */
+    updateStorefrontCard: builder.mutation<ApiStorefrontCard, StorefrontCardInput>({
+      queryFn: (body, { signal }) =>
+        runQuery(() => dataSource.updateStorefrontCard(body), signal),
+      invalidatesTags: [{ type: 'StorefrontCard', id: 'CARD' }],
     }),
 
     /* ------------------------------ заказы ------------------------------ */
@@ -261,6 +285,8 @@ export const {
   useCreateTariffMutation,
   useUpdateTariffMutation,
   useDeleteTariffMutation,
+  useGetStorefrontCardQuery,
+  useUpdateStorefrontCardMutation,
   useGetOrdersQuery,
   useCreateOrderMutation,
   useCompleteOrderMutation,

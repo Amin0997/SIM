@@ -244,7 +244,7 @@ function AdminLayout() {
         aria-label="Разделы админки"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur lg:hidden"
       >
-        <div className="safe-bottom mx-auto grid max-w-lg grid-cols-6">
+        <div className="safe-bottom mx-auto grid max-w-lg grid-cols-7">
           {ADMIN_NAV.map((item) => (
             <NavLink
               key={item.to}
@@ -252,7 +252,7 @@ function AdminLayout() {
               end={item.end}
               className={({ isActive }) =>
                 cn(
-                  'flex min-h-16 flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-semibold leading-none transition-colors',
+                  'flex min-h-16 flex-col items-center justify-center gap-1 px-0.5 py-2 text-[10px] font-semibold leading-none transition-colors sm:text-[11px]',
                   isActive ? 'text-brand-700' : 'text-ink-muted hover:text-ink',
                 )
               }

@@ -681,6 +681,95 @@ describe('заказы: статусы, завершение и история',
   });
 });
 
+describe('витрина: карточка на главной', () => {
+  it('GET /api/storefront-card отдаёт заглушку по умолчанию', async () => {
+    const res = await request(ctx.app).get('/api/storefront-card');
+    assert.equal(res.status, 200);
+    assert.equal(res.body.number, '+7 999 777-77-77');
+    assert.equal(res.body.digits, '9997777777');
+    assert.equal(res.body.internetGb, 30);
+    assert.equal(res.body.minutes, 600);
+    assert.equal(res.body.socialUnlimited, true);
+    assert.equal(res.body.active, true);
+    assert.equal(typeof res.body.updatedAt, 'string');
+  });
+
+  it('PUT /api/storefront-card без токена -> 401', async () => {
+    const res = await request(ctx.app).put('/api/storefront-card').send({});
+    assert.equal(res.status, 401);
+    assert.equal(res.body.error.code, 'UNAUTHORIZED');
+  });
+
+  it('PUT с неверным номером и лишним полем -> 400 VALIDATION_ERROR', async () => {
+    const admin = await ctx.login('supersecret');
+    const badNumber = await request(ctx.app)
+      .put('/api/storefront-card')
+      .set('Authorization', `Bearer ${admin}`)
+      .send({
+        number: '+7 999 12',
+        tariffName: 'Тест',
+        tariffPrice: 500,
+        internetGb: 30,
+        internetUnlimited: false,
+        minutes: 600,
+        minutesUnlimited: false,
+        socialUnlimited: true,
+        active: true,
+      });
+    assert.equal(badNumber.status, 400);
+    assert.equal(badNumber.body.error.code, 'VALIDATION_ERROR');
+
+    const extraKey = await request(ctx.app)
+      .put('/api/storefront-card')
+      .set('Authorization', `Bearer ${admin}`)
+      .send({
+        number: '+7 999 123-45-67',
+        tariffName: 'Тест',
+        tariffPrice: 500,
+        internetGb: 30,
+        internetUnlimited: false,
+        minutes: 600,
+        minutesUnlimited: false,
+        socialUnlimited: true,
+        active: true,
+        digits: '9991234567',
+      });
+    assert.equal(extraKey.status, 400);
+  });
+
+  it('PUT с токеном сохраняет карточку, GET отдаёт её, номер нормализован', async () => {
+    const admin = await ctx.login('supersecret');
+    const payload = {
+      number: '9991234567',
+      tariffName: '  МегаФон Витрина  ',
+      tariffPrice: 990,
+      internetGb: 50,
+      internetUnlimited: false,
+      minutes: 0,
+      minutesUnlimited: true,
+      socialUnlimited: false,
+      active: false,
+    };
+    const saved = await request(ctx.app)
+      .put('/api/storefront-card')
+      .set('Authorization', `Bearer ${admin}`)
+      .send(payload);
+    assert.equal(saved.status, 200);
+    assert.equal(saved.body.number, '+7 999 123-45-67');
+    assert.equal(saved.body.digits, '9991234567');
+    assert.equal(saved.body.tariffName, 'МегаФон Витрина');
+    assert.equal(saved.body.tariffPrice, 990);
+    assert.equal(saved.body.minutesUnlimited, true);
+    assert.equal(saved.body.socialUnlimited, false);
+    assert.equal(saved.body.active, false);
+
+    const publicRead = await request(ctx.app).get('/api/storefront-card');
+    assert.equal(publicRead.status, 200);
+    assert.equal(publicRead.body.number, '+7 999 123-45-67');
+    assert.equal(publicRead.body.active, false);
+  });
+});
+
 describe('сброс демо-данных (последним — возвращает базу к сидам)', () => {
   it('POST /api/reset без токена -> 401', async () => {
     const res = await request(ctx.app).post('/api/reset');

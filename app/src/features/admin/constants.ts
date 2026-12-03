@@ -4,6 +4,7 @@ import {
   Settings,
   ShoppingBag,
   Smartphone,
+  Store,
   Zap,
   type LucideIcon,
 } from 'lucide-react';
@@ -21,6 +22,7 @@ export interface AdminNavItem {
 /** Навигация админки: сайдбар на desktop, нижние табы на mobile. */
 export const ADMIN_NAV: readonly AdminNavItem[] = [
   { to: '/admin', label: 'Обзор', icon: LayoutDashboard, end: true },
+  { to: '/admin/storefront', label: 'Витрина', icon: Store },
   { to: '/admin/numbers', label: 'Номера', icon: Smartphone },
   { to: '/admin/tariffs', label: 'Тарифы', icon: Zap },
   { to: '/admin/orders', label: 'Заказы', icon: ShoppingBag },

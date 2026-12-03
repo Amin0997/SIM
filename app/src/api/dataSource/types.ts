@@ -14,6 +14,7 @@
 import type {
   ApiNumber,
   ApiOrder,
+  ApiStorefrontCard,
   ApiTariff,
   ChangePasswordRequest,
   ChangePasswordResponse,
@@ -25,6 +26,7 @@ import type {
   NumberInput,
   NumberPatch,
   OrdersQuery,
+  StorefrontCardInput,
   TariffInput,
   TariffPatch,
 } from '@/api/types';
@@ -66,6 +68,15 @@ export interface DataSource {
   createTariff(input: TariffInput, options?: RequestOptions): Promise<ApiTariff>;
   updateTariff(id: string, changes: TariffPatch, options?: RequestOptions): Promise<ApiTariff>;
   deleteTariff(id: string, options?: RequestOptions): Promise<MutationOk>;
+
+  /* --------------------------- витрина (герой) ---------------------------- */
+  /** Карточка-плашка на главной: публичное чтение (REST/Supabase). */
+  getStorefrontCard(options?: RequestOptions): Promise<ApiStorefrontCard>;
+  /** Полная замена полей карточки (только админ). */
+  updateStorefrontCard(
+    input: StorefrontCardInput,
+    options?: RequestOptions,
+  ): Promise<ApiStorefrontCard>;
 
   /* -------------------------------- заказы -------------------------------- */
   /** Заказы админки; `status: 'all'`/не задан — все, `new`/`completed` — фильтр. */

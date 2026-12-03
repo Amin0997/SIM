@@ -10,6 +10,7 @@ import { createHealthRouter } from './health.js';
 import { createNumbersRouter } from './numbers.js';
 import { createTariffsRouter } from './tariffs.js';
 import { createOrdersRouter } from './orders.js';
+import { createStorefrontRouter } from './storefront-card.js';
 
 /** Общие зависимости приложения — прокидываем во все роутеры. */
 export interface AppDeps {
@@ -72,6 +73,7 @@ export function buildApp(deps: AppDeps): Express {
   app.use('/api/numbers', createNumbersRouter(deps));
   app.use('/api/tariffs', createTariffsRouter(deps));
   app.use('/api/orders', createOrdersRouter(deps));
+  app.use('/api/storefront-card', createStorefrontRouter(deps));
 
   // POST /api/reset — сброс демо-данных из админки (аналог `npm run seed`).
   app.post('/api/reset', requireAdmin(deps), async (req: Request, res: Response, next: NextFunction) => {

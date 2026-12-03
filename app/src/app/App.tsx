@@ -18,6 +18,7 @@ const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 // Админка (/admin/*): вход, лэйаут и вложенные разделы.
 const AdminPage = lazy(() => import('@/pages/admin/AdminPage'));
 const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage'));
+const AdminStorefrontPage = lazy(() => import('@/pages/admin/AdminStorefrontPage'));
 const AdminNumbersPage = lazy(() => import('@/pages/admin/AdminNumbersPage'));
 const AdminNumberEditorPage = lazy(() => import('@/pages/admin/AdminNumberEditorPage'));
 const AdminTariffsPage = lazy(() => import('@/pages/admin/AdminTariffsPage'));
@@ -48,6 +49,7 @@ export function App() {
 
           <Route path="admin" element={<AdminPage />}>
             <Route index element={<AdminDashboardPage />} />
+            <Route path="storefront" element={<AdminStorefrontPage />} />
             <Route path="numbers" element={<AdminNumbersPage />} />
             <Route path="numbers/new" element={<AdminNumberEditorPage />} />
             <Route path="numbers/:id" element={<AdminNumberEditorPage />} />

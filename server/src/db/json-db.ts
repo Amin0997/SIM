@@ -17,11 +17,14 @@ import {
   type Order,
   type OrderItem,
   type PhoneNumber,
+  type StorefrontCard,
   type Tariff,
 } from '../types.js';
 import { log } from '../lib/log.js';
 import { SEED_NUMBERS, SEED_TARIFFS } from '../data/seed.js';
 import { DEFAULT_ADMIN_PASSWORD, hashPasswordSync } from './password.js';
+import { createDefaultStorefrontCard } from '../data/storefront-card.js';
+import { formatNumber, normalizeDigits } from '../lib/pricing.js';
 
 /** Версия схемы файла. Меняется, если структура db.json несовместима со старыми данными. */
 export const DB_VERSION = 1;
@@ -206,6 +209,7 @@ export class JsonDb {
       db.numbers = fresh.numbers;
       db.tariffs = fresh.tariffs;
       db.orders = fresh.orders;
+      db.storefrontCard = fresh.storefrontCard;
       db.settings = fresh.settings;
     });
   }
@@ -347,6 +351,7 @@ export function createSeedDatabase(admin?: AdminShape, adminPassword?: string): 
     numbers: cloneSeed(SEED_NUMBERS),
     tariffs: cloneSeed(SEED_TARIFFS),
     orders: [],
+    storefrontCard: createDefaultStorefrontCard(now),
     settings: {
       admin: admin ?? {
         passwordHash: hashPasswordSync(adminPassword ?? DEFAULT_ADMIN_PASSWORD),
@@ -392,6 +397,9 @@ export function normalizeDatabase(raw: unknown): Database | null {
     orders: Array.isArray(raw.orders)
       ? raw.orders.map((order) => normalizeOrder(order, now)).filter((order): order is Order => order !== null)
       : [],
+    // Карточка-витрина появилась позже базы: у старых файлов её нет —
+    // подставляем заглушку, чтобы главная работала без миграции данных.
+    storefrontCard: normalizeStorefrontCard(raw.storefrontCard, now),
     settings: {
       admin,
       stats: {
@@ -447,6 +455,39 @@ function normalizeTariff(raw: unknown): Tariff | null {
     popular: raw.popular === true,
     active: raw.active !== false,
     createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
+  };
+}
+
+/**
+ * Карточка-витрина: приводим к текущей схеме, мягко чиня старые/битые поля.
+ * Номер нормализуем до 10 цифр; если цифр нет — берём из number. Флаг active
+ * сохраняем как есть (false — админ выключил плашку).
+ */
+function normalizeStorefrontCard(raw: unknown, now: string): StorefrontCard {
+  const fallback = createDefaultStorefrontCard(now);
+  if (!isObject(raw)) return fallback;
+
+  const rawDigits = typeof raw.digits === 'string' ? raw.digits : '';
+  const digits =
+    /^\d{10}$/.test(rawDigits)
+      ? rawDigits
+      : typeof raw.number === 'string' && /^\d{10}$/.test(normalizeDigits(raw.number))
+        ? normalizeDigits(raw.number)
+        : fallback.digits;
+
+  const tariffPrice = num(raw.tariffPrice);
+  return {
+    number: typeof raw.number === 'string' && raw.number.trim() !== '' ? raw.number : formatNumber(digits),
+    digits,
+    tariffName: typeof raw.tariffName === 'string' ? raw.tariffName : fallback.tariffName,
+    tariffPrice: tariffPrice === null ? null : Math.max(0, Math.round(tariffPrice)),
+    internetGb: Math.max(0, Math.round(num(raw.internetGb) ?? fallback.internetGb)),
+    internetUnlimited: raw.internetUnlimited === true,
+    minutes: Math.max(0, Math.round(num(raw.minutes) ?? fallback.minutes)),
+    minutesUnlimited: raw.minutesUnlimited === true,
+    socialUnlimited: raw.socialUnlimited === true,
+    active: raw.active !== false,
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : now,
   };
 }
 

@@ -70,6 +70,35 @@ export interface Tariff {
 }
 
 /**
+ * Карточка-витрина на главной (герой справа). Заполняется в админке в разделе
+ * «Витрина»: номер, тариф и пакеты. Это рекламная плашка, а не товар каталога.
+ */
+export interface StorefrontCard {
+  /** Человекочитаемый номер: '+7 999 777-77-77'. */
+  number: string;
+  /** 10 цифр без кода страны. */
+  digits: string;
+  /** Название тарифа; пустая строка — строку тарифа не показываем. */
+  tariffName: string;
+  /** Цена тарифа, ₽/мес; null — цену не показываем. */
+  tariffPrice: number | null;
+  /** Интернет, ГБ (когда internetUnlimited === false). */
+  internetGb: number;
+  /** Безлимитный интернет. */
+  internetUnlimited: boolean;
+  /** Минуты (когда minutesUnlimited === false). */
+  minutes: number;
+  /** Безлимитные минуты. */
+  minutesUnlimited: boolean;
+  /** Отдельный безлимит на соцсети. */
+  socialUnlimited: boolean;
+  /** false — на главной показывается заглушка по умолчанию. */
+  active: boolean;
+  /** ISO-строка последнего сохранения. */
+  updatedAt: string;
+}
+
+/**
  * Способ получения заказа: eSIM удалённо или физическая SIM в салоне.
  * Не зависит от товара — подходит к любому номеру и тарифу.
  */
