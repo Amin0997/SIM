@@ -1,0 +1,1 @@
+import{an as e}from"./index-_MSYNiXe.js";function t(t){return t.items.map(t=>({key:`${t.kind}-${t.id}`,kind:t.kind,title:t.title,subtitle:t.kind===`number`?`Номер · разово`:`Тариф · ${e(t.unitPrice)}/мес`,qty:t.qty,unitPrice:t.unitPrice,lineTotal:t.lineTotal}))}function n(e){return e.items.reduce((e,t)=>e+t.qty,0)}export{t as n,n as t};
