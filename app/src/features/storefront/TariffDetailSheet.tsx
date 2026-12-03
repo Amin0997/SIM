@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Check,
   MessageCircle,
+  MessageSquare,
   Package,
   Phone,
   ShoppingBag,
@@ -25,9 +26,11 @@ import { formatPrice } from '@/lib/utils';
 import {
   formatGb,
   formatMinutes,
+  formatSms,
   tariffHasSocial,
   tariffInternet,
   tariffMinutes,
+  tariffSms,
 } from '@/features/storefront/tariff-utils';
 
 interface TariffDetailSheetProps {
@@ -104,6 +107,10 @@ export function TariffDetailSheet({ tariff, open, onOpenChange }: TariffDetailSh
                           <Phone className="size-3.5 text-accent" aria-hidden />
                           {formatMinutes(pack.minutes)}
                         </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <MessageSquare className="size-3.5 text-accent" aria-hidden />
+                          {formatSms(pack.sms)}
+                        </span>
                         {pack.socialUnlimited ? (
                           <span className="inline-flex items-center gap-1.5">
                             <MessageCircle className="size-3.5 text-accent" aria-hidden />
@@ -125,6 +132,7 @@ export function TariffDetailSheet({ tariff, open, onOpenChange }: TariffDetailSh
                   {[
                     `Интернет: ${formatGb(tariffInternet(tariff))}`,
                     `Звонки: ${formatMinutes(tariffMinutes(tariff))}`,
+                    `СМС: ${formatSms(tariffSms(tariff))}`,
                     tariffHasSocial(tariff) ? 'Безлимит на соцсети и мессенджеры' : 'Пакеты без соцсетей',
                     'Бесплатный перенос номера к МегаФону',
                     'Подключение на выбранный номер MegaTon sim',

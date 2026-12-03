@@ -176,6 +176,13 @@ const tariffPackageSchema = z.strictObject({
     z.literal('Безлимит'),
     z.number({ error: 'Минуты: число минут или «Безлимит»' }).int('Минуты: целое число минут').min(0, 'Минуты: не могут быть отрицательными'),
   ]),
+  /** СМС: число или «Безлимит». Необязательно — старые клиенты получают 0. */
+  sms: z
+    .union([
+      z.literal('Безлимит'),
+      z.number({ error: 'СМС: число СМС или «Безлимит»' }).int('СМС: целое число').min(0, 'СМС: не могут быть отрицательными'),
+    ])
+    .optional(),
   socialUnlimited: z.boolean({ error: 'socialUnlimited: должно быть boolean' }).optional(),
   priceAddon: money('Доплата за пакет').optional(),
 });

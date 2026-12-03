@@ -18,7 +18,14 @@ import { NumberFinder } from '@/features/storefront/NumberFinder';
 import { PopularNumbersSection } from '@/features/storefront/PopularNumbersSection';
 import { useStorefrontCards } from '@/api/hooks';
 import { GUARANTEES, HOW_STEPS } from '@/features/storefront/constants';
-import { formatGb, formatMinutes, tariffInternet, tariffMinutes } from '@/features/storefront/tariff-utils';
+import {
+  formatGb,
+  formatMinutes,
+  formatSms,
+  tariffInternet,
+  tariffMinutes,
+  tariffSms,
+} from '@/features/storefront/tariff-utils';
 import { useAppSelector } from '@/app/hooks';
 import { selectPopularTariffs } from '@/features/tariffs/tariffsSlice';
 import { cn, formatPrice } from '@/lib/utils';
@@ -231,7 +238,8 @@ function TariffTeaser() {
               <div className="min-w-0">
                 <p className="truncate text-[16px] font-extrabold text-ink">{tariff.name}</p>
                 <p className="mt-0.5 text-[13.5px] font-semibold text-ink-muted">
-                  {formatGb(tariffInternet(tariff))} · {formatMinutes(tariffMinutes(tariff))}
+                  {formatGb(tariffInternet(tariff))} · {formatMinutes(tariffMinutes(tariff))} ·{' '}
+                  {formatSms(tariffSms(tariff))}
                 </p>
               </div>
               <div className="shrink-0 text-right">

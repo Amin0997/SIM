@@ -436,7 +436,8 @@ export const SEED_TARIFFS: Tariff[] = [
         "title": "Основной пакет",
         "internetGb": 8,
         "minutes": 300,
-        "socialUnlimited": false
+        "socialUnlimited": false,
+        "sms": 300
       }
     ],
     "popular": false,
@@ -455,7 +456,8 @@ export const SEED_TARIFFS: Tariff[] = [
         "title": "Основной пакет",
         "internetGb": 15,
         "minutes": 400,
-        "socialUnlimited": true
+        "socialUnlimited": true,
+        "sms": 300
       }
     ],
     "popular": false,
@@ -474,7 +476,8 @@ export const SEED_TARIFFS: Tariff[] = [
         "title": "Основной пакет",
         "internetGb": 30,
         "minutes": 600,
-        "socialUnlimited": true
+        "socialUnlimited": true,
+        "sms": 300
       },
       {
         "id": "mf-optimum-turbo",
@@ -482,7 +485,8 @@ export const SEED_TARIFFS: Tariff[] = [
         "internetGb": 20,
         "minutes": 0,
         "socialUnlimited": false,
-        "priceAddon": 150
+        "priceAddon": 150,
+        "sms": 0
       }
     ],
     "popular": true,
@@ -501,7 +505,8 @@ export const SEED_TARIFFS: Tariff[] = [
         "title": "Основной пакет",
         "internetGb": 40,
         "minutes": 1000,
-        "socialUnlimited": true
+        "socialUnlimited": true,
+        "sms": 300
       }
     ],
     "popular": true,
@@ -520,7 +525,8 @@ export const SEED_TARIFFS: Tariff[] = [
         "title": "Основной пакет",
         "internetGb": 60,
         "minutes": 1500,
-        "socialUnlimited": true
+        "socialUnlimited": true,
+        "sms": 300
       },
       {
         "id": "mf-max-video",
@@ -528,7 +534,8 @@ export const SEED_TARIFFS: Tariff[] = [
         "internetGb": 0,
         "minutes": 0,
         "socialUnlimited": false,
-        "priceAddon": 99
+        "priceAddon": 99,
+        "sms": 0
       }
     ],
     "popular": false,
@@ -547,7 +554,8 @@ export const SEED_TARIFFS: Tariff[] = [
         "title": "Основной пакет",
         "internetGb": "Безлимит",
         "minutes": "Безлимит",
-        "socialUnlimited": true
+        "socialUnlimited": true,
+        "sms": "Безлимит"
       }
     ],
     "popular": true,
@@ -566,7 +574,8 @@ export const SEED_TARIFFS: Tariff[] = [
         "title": "Пакет на каждого участника",
         "internetGb": 50,
         "minutes": "Безлимит",
-        "socialUnlimited": true
+        "socialUnlimited": true,
+        "sms": "Безлимит"
       },
       {
         "id": "mf-family-extra",
@@ -574,7 +583,8 @@ export const SEED_TARIFFS: Tariff[] = [
         "internetGb": 0,
         "minutes": 0,
         "socialUnlimited": false,
-        "priceAddon": 199
+        "priceAddon": 199,
+        "sms": 0
       }
     ],
     "popular": false,
@@ -593,7 +603,8 @@ export const SEED_TARIFFS: Tariff[] = [
         "title": "Основной пакет",
         "internetGb": 30,
         "minutes": 800,
-        "socialUnlimited": true
+        "socialUnlimited": true,
+        "sms": 300
       }
     ],
     "popular": false,
@@ -612,7 +623,8 @@ export const SEED_TARIFFS: Tariff[] = [
         "title": "Основной пакет",
         "internetGb": 60,
         "minutes": 100,
-        "socialUnlimited": false
+        "socialUnlimited": false,
+        "sms": 300
       }
     ],
     "popular": false,
@@ -631,7 +643,8 @@ export const SEED_TARIFFS: Tariff[] = [
         "title": "Основной пакет",
         "internetGb": 30,
         "minutes": 200,
-        "socialUnlimited": false
+        "socialUnlimited": false,
+        "sms": 300
       }
     ],
     "popular": false,
@@ -650,7 +663,8 @@ export const SEED_TARIFFS: Tariff[] = [
         "title": "Основной пакет",
         "internetGb": 10,
         "minutes": 300,
-        "socialUnlimited": false
+        "socialUnlimited": false,
+        "sms": 300
       }
     ],
     "popular": false,
@@ -669,7 +683,8 @@ export const SEED_TARIFFS: Tariff[] = [
         "title": "Основной пакет",
         "internetGb": "Безлимит",
         "minutes": "Безлимит",
-        "socialUnlimited": true
+        "socialUnlimited": true,
+        "sms": "Безлимит"
       },
       {
         "id": "mf-premium-concierge",
@@ -677,7 +692,8 @@ export const SEED_TARIFFS: Tariff[] = [
         "internetGb": 0,
         "minutes": 0,
         "socialUnlimited": false,
-        "priceAddon": 299
+        "priceAddon": 299,
+        "sms": 0
       }
     ],
     "popular": false,

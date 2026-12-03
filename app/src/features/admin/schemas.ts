@@ -155,6 +155,8 @@ const packageFormSchema = z.object({
   internetGb: z.number({ error: 'Укажите ГБ' }).min(0, 'Не может быть отрицательным'),
   minutesUnlimited: z.boolean(),
   minutes: z.number({ error: 'Укажите минуты' }).min(0, 'Не может быть отрицательным'),
+  smsUnlimited: z.boolean(),
+  sms: z.number({ error: 'Укажите СМС' }).min(0, 'Не может быть отрицательным'),
   socialUnlimited: z.boolean(),
   priceAddon: z.number({ error: 'Укажите доплату' }).min(0, 'Не может быть отрицательной'),
 });
@@ -190,6 +192,8 @@ export function createEmptyPackage(title = 'Основной пакет'): Tarif
     internetGb: 10,
     minutesUnlimited: false,
     minutes: 300,
+    smsUnlimited: false,
+    sms: 300,
     socialUnlimited: false,
     priceAddon: 0,
   };
@@ -217,6 +221,8 @@ function packageToFormValues(pkg: Tariff['packages'][number]): TariffPackageForm
     internetGb: pkg.internetGb === 'Безлимит' ? 0 : pkg.internetGb,
     minutesUnlimited: pkg.minutes === 'Безлимит',
     minutes: pkg.minutes === 'Безлимит' ? 0 : pkg.minutes,
+    smsUnlimited: pkg.sms === 'Безлимит',
+    sms: pkg.sms === 'Безлимит' ? 0 : (pkg.sms ?? 0),
     socialUnlimited: pkg.socialUnlimited,
     priceAddon: pkg.priceAddon ?? 0,
   };
@@ -240,6 +246,7 @@ export function packageFormToPayload(pkg: TariffPackageFormValues): TariffPackag
     title: pkg.title.trim(),
     internetGb: pkg.internetUnlimited ? 'Безлимит' : Math.max(0, Math.round(pkg.internetGb)),
     minutes: pkg.minutesUnlimited ? 'Безлимит' : Math.max(0, Math.round(pkg.minutes)),
+    sms: pkg.smsUnlimited ? 'Безлимит' : Math.max(0, Math.round(pkg.sms)),
     socialUnlimited: pkg.socialUnlimited,
     ...(pkg.priceAddon > 0 ? { priceAddon: Math.round(pkg.priceAddon) } : {}),
   };

@@ -11,9 +11,11 @@ import {
   formatGb,
   formatMinutes,
   getMainPackage,
+  smsShort,
   tariffHasSocial,
   tariffInternet,
   tariffMinutes,
+  tariffSms,
 } from '@/features/storefront/tariff-utils';
 
 interface TariffCardProps {
@@ -75,20 +77,32 @@ export function TariffCard({ tariff, onDetails, className }: TariffCardProps) {
         {tariff.name}
       </h3>
 
-      <div className="mb-4 grid grid-cols-2 gap-2">
-        <div className="flex flex-col gap-px rounded-sm border border-line bg-canvas-alt px-3 py-2.5">
-          <span className="text-[12.5px] font-bold uppercase tracking-[0.04em] text-ink-muted">
+      <div className="mb-4 grid grid-cols-3 gap-2">
+        <div className="flex flex-col gap-px rounded-sm border border-line bg-canvas-alt px-2.5 py-2.5">
+          <span className="text-[11.5px] font-bold uppercase tracking-[0.03em] text-ink-muted">
             Интернет
           </span>
-          <b className="text-[17px] font-extrabold text-ink">{formatGb(tariffInternet(tariff))}</b>
+          <b className="truncate text-[15.5px] font-extrabold text-ink">
+            {formatGb(tariffInternet(tariff))}
+          </b>
         </div>
-        <div className="flex flex-col gap-px rounded-sm border border-line bg-canvas-alt px-3 py-2.5">
-          <span className="text-[12.5px] font-bold uppercase tracking-[0.04em] text-ink-muted">
+        <div className="flex flex-col gap-px rounded-sm border border-line bg-canvas-alt px-2.5 py-2.5">
+          <span className="text-[11.5px] font-bold uppercase tracking-[0.03em] text-ink-muted">
             Минуты
           </span>
-          <b className="text-[17px] font-extrabold text-ink">{formatMinutes(tariffMinutes(tariff))}</b>
+          <b className="truncate text-[15.5px] font-extrabold text-ink">
+            {formatMinutes(tariffMinutes(tariff))}
+          </b>
         </div>
-        <div className="col-span-2 flex flex-col gap-px rounded-sm border border-line bg-canvas-alt px-3 py-2.5">
+        <div className="flex flex-col gap-px rounded-sm border border-line bg-canvas-alt px-2.5 py-2.5">
+          <span className="text-[11.5px] font-bold uppercase tracking-[0.03em] text-ink-muted">
+            СМС
+          </span>
+          <b className="truncate text-[15.5px] font-extrabold text-ink">
+            {smsShort(tariffSms(tariff))}
+          </b>
+        </div>
+        <div className="col-span-3 flex flex-col gap-px rounded-sm border border-line bg-canvas-alt px-3 py-2.5">
           <span className="text-[12.5px] font-bold uppercase tracking-[0.04em] text-ink-muted">
             Подключение
           </span>

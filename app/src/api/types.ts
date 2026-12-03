@@ -64,6 +64,7 @@ export interface TariffPackageInput {
   title: string;
   internetGb: TariffPackage['internetGb'];
   minutes: TariffPackage['minutes'];
+  sms: TariffPackage['sms'];
   socialUnlimited: boolean;
   priceAddon?: number;
 }

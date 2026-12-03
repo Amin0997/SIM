@@ -5,9 +5,11 @@ import {
   extraPackages,
   formatGb,
   formatMinutes,
+  formatSms,
   tariffHasSocial,
   tariffInternet,
   tariffMinutes,
+  tariffSms,
 } from '@/features/storefront/tariff-utils';
 
 /**
@@ -19,7 +21,7 @@ export function TariffCompare({ tariffs }: { tariffs: Tariff[] }) {
   return (
     <div className="overflow-hidden rounded-xl border-[1.5px] border-line bg-surface shadow-soft">
       <div className="overflow-x-auto overscroll-x-contain [contain:paint]">
-        <table className="w-full min-w-[780px] border-collapse text-base">
+        <table className="w-full min-w-[860px] border-collapse text-base">
           <caption className="sr-only">Сравнение тарифов МегаФона по пакетам и цене</caption>
           <thead>
             <tr className="border-b-[1.5px] border-line-strong bg-canvas-alt text-left text-[13.5px] uppercase tracking-[0.05em] text-ink-muted">
@@ -34,6 +36,9 @@ export function TariffCompare({ tariffs }: { tariffs: Tariff[] }) {
               </th>
               <th scope="col" className="px-[18px] py-3.5 font-extrabold">
                 Минуты
+              </th>
+              <th scope="col" className="px-[18px] py-3.5 font-extrabold">
+                СМС
               </th>
               <th scope="col" className="px-[18px] py-3.5 font-extrabold">
                 Соцсети
@@ -77,6 +82,9 @@ export function TariffCompare({ tariffs }: { tariffs: Tariff[] }) {
                   </td>
                   <td className="whitespace-nowrap px-[18px] py-3.5 font-semibold text-ink-soft">
                     {formatMinutes(tariffMinutes(tariff))}
+                  </td>
+                  <td className="whitespace-nowrap px-[18px] py-3.5 font-semibold text-ink-soft">
+                    {formatSms(tariffSms(tariff))}
                   </td>
                   <td className="px-[18px] py-3.5">
                     {tariffHasSocial(tariff) ? (

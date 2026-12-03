@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -60,6 +60,7 @@ function TariffEditor({ id }: { id?: string }) {
     control,
     watch,
     setError,
+    reset,
     formState: { errors, isDirty },
   } = useForm<TariffFormValues>({
     resolver: zodResolver(tariffFormSchema),
@@ -72,6 +73,18 @@ function TariffEditor({ id }: { id?: string }) {
     name: 'packages',
     keyName: 'fieldKey',
   });
+
+  /*
+   * Прямой заход/перезагрузка /admin/tariffs/:id: тариф грузится асинхронно,
+   * форма успевает инициализироваться пустыми дефолтами. Когда данные пришли,
+   * один раз заполняем форму ими (если пользователь ещё не начал редактировать).
+   */
+  useEffect(() => {
+    if (!initial) return;
+    if (isDirty) return;
+    reset(tariffToFormValues(initial));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initial?.id, reset]);
 
   const values = watch();
   const isSaving = createState.isLoading || updateState.isLoading;
@@ -291,7 +304,7 @@ function TariffEditor({ id }: { id?: string }) {
                     Пакеты
                   </CardTitle>
                   <CardDescription>
-                    Интернет и минуты — число или «Безлимит». Доплата добавляется к цене тарифа.
+                    Интернет, минуты и СМС — число или «Безлимит». Доплата добавляется к цене тарифа.
                   </CardDescription>
                 </div>
                 <Button
@@ -338,7 +351,7 @@ function TariffEditor({ id }: { id?: string }) {
                           <FormFieldError message={packageErrors?.title?.message} />
                         </div>
 
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                           <div className="space-y-2">
                             <div className="flex items-center justify-between gap-2">
                               <Label htmlFor={`packages-${index}-internet`}>Интернет, ГБ</Label>
@@ -407,6 +420,41 @@ function TariffEditor({ id }: { id?: string }) {
                               })}
                             />
                             <FormFieldError message={packageErrors?.minutes?.message} />
+                          </div>
+
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <Label htmlFor={`packages-${index}-sms`}>СМС</Label>
+                              <Controller
+                                control={control}
+                                name={`packages.${index}.smsUnlimited`}
+                                render={({ field: switchField }) => (
+                                  <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-ink-muted">
+                                    <Switch
+                                      checked={switchField.value}
+                                      onCheckedChange={switchField.onChange}
+                                      aria-label={`Безлимитные СМС в пакете ${index + 1}`}
+                                    />
+                                    Безлимит
+                                  </label>
+                                )}
+                              />
+                            </div>
+                            <Input
+                              id={`packages-${index}-sms`}
+                              type="number"
+                              min={0}
+                              step={1}
+                              inputMode="numeric"
+                              placeholder="0"
+                              disabled={values.packages?.[index]?.smsUnlimited}
+                              aria-invalid={packageErrors?.sms ? true : undefined}
+                              {...register(`packages.${index}.sms`, {
+                                valueAsNumber: true,
+                                setValueAs: (value: unknown) => (value === '' ? 0 : Number(value)),
+                              })}
+                            />
+                            <FormFieldError message={packageErrors?.sms?.message} />
                           </div>
                         </div>
 

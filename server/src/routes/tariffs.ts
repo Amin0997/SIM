@@ -143,17 +143,22 @@ type PackageInput = {
   title: string;
   internetGb: number | 'Безлимит';
   minutes: number | 'Безлимит';
+  sms?: number | 'Безлимит';
   socialUnlimited?: boolean;
   priceAddon?: number;
 };
 
-/** Приводит пакеты к доменному виду. socialUnlimited по умолчанию — false (при создании). */
+/**
+ * Приводит пакеты к доменному виду. socialUnlimited по умолчанию — false,
+ * sms — 0 (старый клиент/старый пакет не становится безлимитным случайно).
+ */
 function normalizePackages(packages: PackageInput[], tariffId: string): TariffPackage[] {
   return packages.map((pkg, index) => ({
     id: pkg.id ?? `${tariffId}-pkg${index + 1}`,
     title: pkg.title,
     internetGb: pkg.internetGb,
     minutes: pkg.minutes,
+    sms: pkg.sms ?? 0,
     socialUnlimited: pkg.socialUnlimited ?? false,
     ...(pkg.priceAddon !== undefined ? { priceAddon: pkg.priceAddon } : {}),
   }));

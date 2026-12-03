@@ -24,9 +24,11 @@ import { formatPrice, cn } from '@/lib/utils';
 import {
   formatGb,
   formatMinutes,
+  formatSms,
   recommendTariff,
   tariffInternet,
   tariffMinutes,
+  tariffSms,
   type QuizAnswers,
   type QuizGb,
   type QuizMinutes,
@@ -231,8 +233,9 @@ export function TariffQuiz({ tariffs }: TariffQuizProps) {
                   <div className="min-w-0">
                     <h3 className="text-[22px] text-ink">{result.name}</h3>
                     <p className="mt-1 text-[15.5px] font-semibold text-ink-soft">
-                      {formatGb(tariffInternet(result))} · {formatMinutes(tariffMinutes(result))} ·
-                      соцсети {result.packages.some((p) => p.socialUnlimited) ? 'безлимит' : 'по тарифу'}
+                      {formatGb(tariffInternet(result))} · {formatMinutes(tariffMinutes(result))} ·{' '}
+                      {formatSms(tariffSms(result))} · соцсети{' '}
+                      {result.packages.some((p) => p.socialUnlimited) ? 'безлимит' : 'по тарифу'}
                     </p>
                     <p className="mt-2 text-sm leading-relaxed text-ink-muted">{result.description}</p>
                   </div>

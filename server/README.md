@@ -51,7 +51,7 @@ StorefrontCard { id, sortOrder, number, digits, tariffName, tariffPrice|null,
               sms, smsUnlimited, socialUnlimited, active, updatedAt }
 Tariff      { id, name, price, oldPrice|null, description, popular /* бейдж «хит» */,
               packages[{ id, title, internetGb|'Безлимит', minutes|'Безлимит',
-                         socialUnlimited, priceAddon? }], active, createdAt }
+                         sms|'Безлимит', socialUnlimited, priceAddon? }], active, createdAt }
 Order       { id 'MT-XXXX', createdAt, items[{ kind, id, qty, title, unitPrice, lineTotal }],
               total, customer { name, phone, email, delivery, city } }
 ```
@@ -126,8 +126,8 @@ GET /api/tariffs/:id -> 200 Tariff | 404
 
 POST /api/tariffs (Bearer)
   { "name": "МегаФон Оптимум", "price": 599, "oldPrice": null, "description": "...",
-    "packages": [{ "title":"Основной", "internetGb":30, "minutes":600, "socialUnlimited":true,
-                   "priceAddon":150 }], "popular": true, "active": true }
+    "packages": [{ "title":"Основной", "internetGb":30, "minutes":600, "sms":300,
+                   "socialUnlimited":true, "priceAddon":150 }], "popular": true, "active": true }
   -> 201 Tariff (id пакетов генерируются) | 400 (нет пакетов и т.п.) | 401
 
 PATCH /api/tariffs/:id (Bearer) — частичный; DELETE -> 200 { "ok": true, "id": "..." }

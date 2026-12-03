@@ -33,6 +33,10 @@ export function tariffMinutes(tariff: Tariff): number | Unlimited | null {
   return getMainPackage(tariff)?.minutes ?? null;
 }
 
+export function tariffSms(tariff: Tariff): number | Unlimited | null {
+  return getMainPackage(tariff)?.sms ?? null;
+}
+
 export function tariffHasSocial(tariff: Tariff): boolean {
   return tariff.packages.some((pack) => pack.socialUnlimited);
 }
@@ -45,6 +49,18 @@ export function formatGb(value: number | Unlimited | null): string {
 export function formatMinutes(value: number | Unlimited | null): string {
   if (value === null) return '—';
   return value === 'Безлимит' ? 'Безлимит' : `${value} мин`;
+}
+
+/** СМС: «Безлимит» или число. Для плиток на карточке используйте smsShort. */
+export function formatSms(value: number | Unlimited | null): string {
+  if (value === null) return '—';
+  return value === 'Безлимит' ? 'Безлимит' : `${value} СМС`;
+}
+
+/** Короткое значение для плитки: «∞» или число. */
+export function smsShort(value: number | Unlimited | null): string {
+  if (value === null) return '—';
+  return value === 'Безлимит' ? '∞' : String(value);
 }
 
 /** Дополнительные пакеты тарифа (всё, кроме основного). */

@@ -103,6 +103,7 @@ app/ (GitHub Pages)  ──supabase-js──►  Supabase Cloud
 | `title` | `text` | not null: «Основной пакет» |
 | `internet_gb` | `integer` | null, `>= 0`; **null = «Безлимит»** |
 | `minutes` | `integer` | null, `>= 0`; **null = «Безлимит»** |
+| `sms` | `integer` | null, `>= 0`, default `0`; **null = «Безлимит»** |
 | `social_unlimited` | `boolean` | not null default `false` |
 | `price_addon` | `integer` | not null default `0`, `>= 0` — доплата за пакет |
 | `sort_order` | `integer` | not null default `0` — порядок вывода |

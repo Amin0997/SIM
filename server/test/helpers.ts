@@ -132,8 +132,8 @@ export const sampleTariff = {
   oldPrice: 640,
   description: 'Тариф для тестов',
   packages: [
-    { title: 'Основной', internetGb: 25, minutes: 500, socialUnlimited: true } as const,
-    { title: 'Турбо', internetGb: 10, minutes: 0, socialUnlimited: false, priceAddon: 120 } as const,
+    { title: 'Основной', internetGb: 25, minutes: 500, sms: 300, socialUnlimited: true } as const,
+    { title: 'Турбо', internetGb: 10, minutes: 0, sms: 'Безлимит', socialUnlimited: false, priceAddon: 120 } as const,
   ],
   popular: false,
   active: true,

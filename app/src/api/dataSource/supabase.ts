@@ -283,6 +283,7 @@ interface TariffPackageRow {
   title: string;
   internet_gb: number | null;
   minutes: number | null;
+  sms: number | null;
   social_unlimited: boolean;
   price_addon: number | null;
   sort_order: number;
@@ -310,6 +311,7 @@ function toTariffPackage(row: TariffPackageRow): TariffPackage {
     // NULL в БД = «Безлимит» (как в REST-модели).
     internetGb: row.internet_gb === null ? 'Безлимит' : row.internet_gb,
     minutes: row.minutes === null ? 'Безлимит' : row.minutes,
+    sms: row.sms === null ? 'Безлимит' : row.sms,
     socialUnlimited: Boolean(row.social_unlimited),
     ...(row.price_addon !== null && row.price_addon > 0 ? { priceAddon: row.price_addon } : {}),
   };
@@ -345,6 +347,7 @@ function toTariffPackageRow(
     title: pkg.title,
     internet_gb: pkg.internetGb === 'Безлимит' ? null : pkg.internetGb,
     minutes: pkg.minutes === 'Безлимит' ? null : pkg.minutes,
+    sms: pkg.sms === 'Безлимит' ? null : (pkg.sms ?? 0),
     social_unlimited: pkg.socialUnlimited ?? false,
     price_addon: pkg.priceAddon ?? 0,
     sort_order: index,

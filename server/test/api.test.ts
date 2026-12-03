@@ -402,6 +402,8 @@ describe('тарифы', () => {
     assert.equal(res.body.price, 540);
     assert.equal(res.body.packages.length, 2);
     assert.ok(res.body.packages[0].id);
+    assert.equal(res.body.packages[0].sms, 300);
+    assert.equal(res.body.packages[1].sms, 'Безлимит');
     assert.equal(res.body.packages[1].priceAddon, 120);
     assert.ok(!('formats' in res.body));
     tariffId = res.body.id as string;

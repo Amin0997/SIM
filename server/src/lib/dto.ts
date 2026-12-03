@@ -44,6 +44,7 @@ export function toPublicTariff(tariff: Tariff): Tariff {
       title: pkg.title,
       internetGb: pkg.internetGb,
       minutes: pkg.minutes,
+      sms: pkg.sms,
       socialUnlimited: pkg.socialUnlimited,
       ...(pkg.priceAddon !== undefined ? { priceAddon: pkg.priceAddon } : {}),
     })),

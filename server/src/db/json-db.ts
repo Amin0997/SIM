@@ -369,7 +369,11 @@ export function createSeedDatabase(
     // В бою каталог наполняется только из админки. Демо-набор включается
     // опцией seedDemo (тесты) — там же категории «красивые/зеркальные/простые».
     numbers: demo ? structuredClone(SEED_NUMBERS) : [],
-    tariffs: demo ? structuredClone(SEED_TARIFFS) : [],
+    tariffs: demo
+      ? SEED_TARIFFS.map((tariff) => normalizeTariff(structuredClone(tariff))).filter(
+          (tariff): tariff is Tariff => tariff !== null,
+        )
+      : [],
     categories: demo ? structuredClone(SEED_CATEGORIES) : [],
     orders: [],
     storefrontCards: createDefaultStorefrontCards(now),
@@ -474,6 +478,8 @@ function normalizeTariff(raw: unknown): Tariff | null {
       title: typeof pkg.title === 'string' ? pkg.title : 'Пакет',
       internetGb: pkg.internetGb === 'Безлимит' ? 'Безлимит' : (num(pkg.internetGb) ?? 0),
       minutes: pkg.minutes === 'Безлимит' ? 'Безлимит' : (num(pkg.minutes) ?? 0),
+      // СМС появились позже: у старых пакетов поля нет — это 0, а не «Безлимит».
+      sms: pkg.sms === 'Безлимит' ? 'Безлимит' : (num(pkg.sms) ?? 0),
       socialUnlimited: pkg.socialUnlimited === true,
       ...(num(pkg.priceAddon) !== undefined ? { priceAddon: num(pkg.priceAddon) as number } : {}),
     })),

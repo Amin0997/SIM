@@ -35,7 +35,8 @@ type StatusFilter = 'all' | 'active' | 'inactive';
 function packageSummary(pkg: TariffPackage): string {
   const internet = pkg.internetGb === 'Безлимит' ? 'Безлимит' : `${pkg.internetGb} ГБ`;
   const minutes = pkg.minutes === 'Безлимит' ? 'Безлимит' : `${pkg.minutes} мин`;
-  return `${internet} · ${minutes}${pkg.socialUnlimited ? ' · соцсети' : ''}`;
+  const sms = pkg.sms === 'Безлимит' ? 'СМС безлимит' : `${pkg.sms ?? 0} СМС`;
+  return `${internet} · ${minutes} · ${sms}${pkg.socialUnlimited ? ' · соцсети' : ''}`;
 }
 
 /** Список тарифов: поиск, статус, сортировка по цене/новизне, правка и удаление. */

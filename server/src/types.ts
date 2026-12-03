@@ -63,6 +63,8 @@ export interface TariffPackage {
   title: string;
   internetGb: number | Unlimited;
   minutes: number | Unlimited;
+  /** СМС в пакете; «Безлимит» — без ограничения. */
+  sms: number | Unlimited;
   socialUnlimited: boolean;
   /** Доплата за пакет, ₽. */
   priceAddon?: number;
