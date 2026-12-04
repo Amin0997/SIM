@@ -1,0 +1,1 @@
+import{An as e,B as t,H as n,Mn as r,V as i}from"./index-B7z2CkgU.js";var a=r(e(),1);function o(){!i.current&&t();let[e]=(0,a.useState)(n.current);return e}export{o as t};
