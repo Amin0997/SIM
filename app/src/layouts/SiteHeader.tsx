@@ -28,8 +28,9 @@ function ContactsMenu() {
         <button
           type="button"
           aria-label="Контакты"
+          title="Контакты"
           className={cn(
-            'group inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-pill border border-line-strong/75 bg-surface/75 px-2.5 py-1.5 text-[14px] font-semibold text-ink-soft xl:px-3 xl:text-[14.5px]',
+            'group inline-flex size-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-pill border border-line-strong/75 bg-surface/75 p-0 text-[14.5px] font-semibold text-ink-soft xl:h-10 xl:w-auto xl:px-3',
             'transition-[background-color,border-color,color] duration-150',
             'hover:border-accent-tint-border hover:bg-surface hover:text-ink',
             'data-[state=open]:border-accent-tint-border data-[state=open]:bg-accent-tint/70 data-[state=open]:text-accent-deeper',
@@ -37,9 +38,9 @@ function ContactsMenu() {
           )}
         >
           <Phone className="size-4 shrink-0 text-accent-dark" strokeWidth={2.1} aria-hidden />
-          <span className="max-[399px]:hidden md:max-lg:hidden">Контакты</span>
+          <span className="hidden xl:inline">Контакты</span>
           <ChevronDown
-            className="size-3.5 shrink-0 text-ink-muted transition-transform duration-150 group-data-[state=open]:rotate-180"
+            className="hidden size-3.5 shrink-0 text-ink-muted transition-transform duration-150 group-data-[state=open]:rotate-180 xl:inline"
             aria-hidden
           />
         </button>
