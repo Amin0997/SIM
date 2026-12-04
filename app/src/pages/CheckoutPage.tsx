@@ -46,6 +46,7 @@ import {
   CONTACT_HOURS,
   CONTACT_PHONE_DISPLAY,
   CONTACT_PHONE_TEL,
+  WHATSAPP_URL,
 } from '@/lib/constants';
 import { cn, formatPrice, pluralizeRu } from '@/lib/utils';
 
@@ -344,8 +345,19 @@ export default function CheckoutPage() {
               />
               <p className="flex items-start gap-2 text-[13.5px] font-semibold leading-snug text-ink-muted">
                 <MessageCircle className="mt-0.5 size-4 shrink-0 text-accent-dark" aria-hidden />
-                Менеджер напишет в выбранный мессенджер или позвонит, чтобы подтвердить заказ. Номер
-                и e-mail всё равно понадобятся для оформления.
+                <span>
+                  Менеджер напишет в выбранный мессенджер или позвонит, чтобы подтвердить заказ.
+                  Номер и e-mail всё равно понадобятся для оформления. Можно также сразу{' '}
+                  <a
+                    href={WHATSAPP_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold text-ink-soft underline decoration-accent-tint-border underline-offset-4 transition-colors hover:text-accent-dark"
+                  >
+                    написать нам в WhatsApp
+                  </a>
+                  .
+                </span>
               </p>
             </Card>
 
@@ -580,6 +592,15 @@ export default function CheckoutPage() {
                   className="font-bold text-ink-soft underline decoration-accent-tint-border underline-offset-4 transition-colors hover:text-accent-dark"
                 >
                   {CONTACT_PHONE_DISPLAY}
+                </a>{' '}
+                или{' '}
+                <a
+                  href={WHATSAPP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-ink-soft underline decoration-accent-tint-border underline-offset-4 transition-colors hover:text-accent-dark"
+                >
+                  WhatsApp
                 </a>
                 , {CONTACT_HOURS}.
               </span>

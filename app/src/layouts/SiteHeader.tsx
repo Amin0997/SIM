@@ -1,14 +1,121 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import * as Popover from '@radix-ui/react-popover';
 import { NavLink } from 'react-router-dom';
-import { Phone, ShoppingBag } from 'lucide-react';
+import { ChevronDown, Phone, ShoppingBag } from 'lucide-react';
 import { Brand } from '@/components/brand/Brand';
+import { MESSENGER_BRAND_BG, MESSENGER_ICONS } from '@/components/site/MessengerLinks';
 import { Button } from '@/components/ui/button';
 import { useAppDispatch } from '@/app/hooks';
 import { useCartLines } from '@/api/hooks';
 import { openCart } from '@/features/ui/uiSlice';
-import { CONTACT_HOURS, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_TEL, MAIN_NAV } from '@/lib/constants';
+import {
+  CONTACT_HOURS,
+  CONTACT_PHONE_DISPLAY,
+  CONTACT_PHONE_TEL,
+  MAIN_NAV,
+  MESSENGERS,
+  SECOND_PHONE_DISPLAY,
+  SECOND_PHONE_TEL,
+} from '@/lib/constants';
 import { cn } from '@/lib/utils';
+
+/** Спокойная кнопка «Контакты» в шапке с поповером: сначала телефон, ниже кнопки мессенджеров. */
+function ContactsMenu() {
+  return (
+    <Popover.Root>
+      <Popover.Trigger asChild>
+        <button
+          type="button"
+          className={cn(
+            'group inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-pill border border-line-strong/75 bg-surface/75 px-3 py-1.5 text-[14.5px] font-semibold text-ink-soft',
+            'transition-[background-color,border-color,color] duration-150',
+            'hover:border-accent-tint-border hover:bg-surface hover:text-ink',
+            'data-[state=open]:border-accent-tint-border data-[state=open]:bg-accent-tint/70 data-[state=open]:text-accent-deeper',
+            'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-secondary',
+          )}
+        >
+          <Phone className="size-4 shrink-0 text-accent-dark" strokeWidth={2.1} aria-hidden />
+          <span>Контакты</span>
+          <ChevronDown
+            className="size-3.5 shrink-0 text-ink-muted transition-transform duration-150 group-data-[state=open]:rotate-180"
+            aria-hidden
+          />
+        </button>
+      </Popover.Trigger>
+
+      <Popover.Portal>
+        <Popover.Content
+          align="end"
+          sideOffset={10}
+          collisionPadding={12}
+          className={cn(
+            'z-50 w-[min(296px,calc(100vw-24px))] rounded-xl border-[1.5px] border-line bg-surface p-4 text-ink shadow-[0_20px_48px_-20px_rgba(12,48,28,0.38)]',
+            'data-[state=open]:animate-in data-[state=closed]:animate-out',
+            'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
+            'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
+          )}
+        >
+          <div className="flex flex-col gap-1">
+            <p className="text-[12px] font-bold uppercase tracking-[0.07em] text-ink-muted">
+              Позвонить нам
+            </p>
+            <a
+              href={`tel:${CONTACT_PHONE_TEL}`}
+              className="mt-0.5 inline-flex items-center gap-2 rounded-md py-1 text-[19px] font-extrabold tracking-tight text-ink transition-colors hover:text-accent-dark"
+            >
+              <Phone className="size-[18px] shrink-0 text-accent-dark" strokeWidth={2.3} aria-hidden />
+              <span>{CONTACT_PHONE_DISPLAY}</span>
+            </a>
+            <p className="text-[12.5px] font-semibold text-ink-muted">{CONTACT_HOURS}</p>
+            <a
+              href={`tel:${SECOND_PHONE_TEL}`}
+              className="mt-1 inline-flex items-center gap-1.5 text-[13.5px] font-bold text-ink-soft transition-colors hover:text-accent-dark"
+              aria-label={`Городской телефон: ${SECOND_PHONE_DISPLAY}`}
+            >
+              <span>{SECOND_PHONE_DISPLAY}</span>
+              <span className="text-[12px] font-semibold text-ink-muted">городской</span>
+            </a>
+          </div>
+
+          <div className="my-3.5 h-px bg-line" aria-hidden />
+
+          <div>
+            <p className="mb-2.5 text-[12px] font-bold uppercase tracking-[0.07em] text-ink-muted">
+              Мессенджеры
+            </p>
+            <ul className="grid grid-cols-2 gap-2">
+              {MESSENGERS.map((messenger) => {
+                const Icon = MESSENGER_ICONS[messenger.id];
+                return (
+                  <li key={messenger.id}>
+                    <a
+                      href={messenger.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={messenger.ariaLabel}
+                      className="flex min-h-10 items-center gap-2 rounded-lg border border-line bg-canvas-alt/70 px-2.5 py-1.5 text-[13.5px] font-bold text-ink-soft transition-[border-color,background-color,color] duration-150 hover:border-accent-tint-border hover:bg-accent-tint/55 hover:text-ink"
+                    >
+                      <span
+                        className={cn(
+                          'grid size-7 shrink-0 place-items-center rounded-full text-white [&_svg]:size-[15px]',
+                          MESSENGER_BRAND_BG[messenger.id],
+                        )}
+                      >
+                        <Icon />
+                      </span>
+                      <span className="truncate">{messenger.label}</span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
 
 /** Кнопка корзины в шапке: зелёная pill с счётчиком в светлой «таблетке». */
 export function CartButton({ className }: { className?: string }) {
@@ -88,18 +195,8 @@ export function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2 md:gap-3">
-          <a
-            href={`tel:${CONTACT_PHONE_TEL}`}
-            className="hidden min-h-11 items-center gap-2.5 rounded-pill px-2.5 py-1.5 text-ink transition-colors duration-160 hover:bg-accent-tint xl:inline-flex"
-          >
-            <Phone className="size-[18px] shrink-0 text-accent-dark" strokeWidth={2.3} aria-hidden />
-            <span className="flex flex-col leading-[1.15]">
-              <span className="whitespace-nowrap text-base font-extrabold">
-                {CONTACT_PHONE_DISPLAY}
-              </span>
-              <span className="text-[12.5px] font-semibold text-ink-muted">{CONTACT_HOURS}</span>
-            </span>
-          </a>
+          <span className="hidden h-6 w-px shrink-0 bg-line-strong/80 md:block" aria-hidden />
+          <ContactsMenu />
           <CartButton />
         </div>
       </div>

@@ -41,7 +41,7 @@ export default function FaqPage() {
         eyebrow="Помощь"
         title="Отвечаем простыми словами"
         description="Собрали вопросы про номера, тарифы, eSIM, салоны и возврат. Не нашли ответ — позвоните, ответит живой человек."
-        badges={['Ежедневно 8:00–22:00', 'Звонок, Max или Telegram', 'Отвечаем в течение дня']}
+        badges={['Ежедневно 8:00–22:00', 'Звонок, WhatsApp, Max или Telegram', 'Отвечаем в течение дня']}
         actions={
           <>
             <a href={`tel:${CONTACT_PHONE_TEL}`} className={cn(buttonVariants({ size: 'lg' }))}>

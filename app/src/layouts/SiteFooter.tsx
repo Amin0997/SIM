@@ -120,7 +120,7 @@ export function SiteFooter() {
             <ul className="flex flex-col gap-1 text-[15px] leading-relaxed text-footer-muted">
               <li>{COMPANY.legalName}</li>
               <li>ИНН {COMPANY.inn}</li>
-              <li>ОГРН {COMPANY.ogrn}</li>
+              <li>ОГРНИП {COMPANY.ogrnip}</li>
               <li>Оператор связи — МегаФон</li>
             </ul>
             <p className="mt-[18px] flex gap-2.5 text-sm leading-snug text-footer-dim">

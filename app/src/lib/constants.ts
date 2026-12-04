@@ -14,9 +14,11 @@ export const CONTACT_EMAIL = '79283137004@yandex.ru';
 /** Единый график поддержки для шапки, футера и страниц. */
 export const CONTACT_HOURS = 'ежедневно 8:00–22:00';
 
+export const WHATSAPP_URL = 'https://wa.me/79383111138';
+
 /** Мессенджеры для связи: круглая кнопка в футере. */
 export interface MessengerLink {
-  id: 'max' | 'vk' | 'telegram';
+  id: 'whatsapp' | 'max' | 'vk' | 'telegram';
   label: string;
   /** Человеческое название для aria-label. */
   ariaLabel: string;
@@ -24,6 +26,12 @@ export interface MessengerLink {
 }
 
 export const MESSENGERS: readonly MessengerLink[] = [
+  {
+    id: 'whatsapp',
+    label: 'WhatsApp',
+    ariaLabel: 'Написать в WhatsApp',
+    href: WHATSAPP_URL,
+  },
   {
     id: 'max',
     label: 'Max',
@@ -45,10 +53,10 @@ export const MESSENGERS: readonly MessengerLink[] = [
 ] as const;
 
 export const COMPANY = {
-  legalName: 'ООО «Мегатон Сим»',
-  inn: '7701234567',
-  ogrn: '1237700123456',
-  address: 'г. Москва, ул. Тверская, д. 18, корп. 1',
+  legalName: 'ИП Слепцов Владимир Александрович',
+  inn: '263214474046',
+  ogrnip: '324265100076505',
+  address: 'Ставрополь, Рогожникова 21/1',
 } as const;
 
 export const DEFAULT_ADMIN_PASSWORD = 'admin';
