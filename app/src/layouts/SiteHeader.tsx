@@ -29,7 +29,7 @@ function ContactsMenu() {
           type="button"
           aria-label="Контакты"
           className={cn(
-            'group inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-pill border border-line-strong/75 bg-surface/75 px-2.5 py-1.5 text-[14px] font-semibold text-ink-soft lg:px-3 lg:text-[14.5px]',
+            'group inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-pill border border-line-strong/75 bg-surface/75 px-2.5 py-1.5 text-[14px] font-semibold text-ink-soft xl:px-3 xl:text-[14.5px]',
             'transition-[background-color,border-color,color] duration-150',
             'hover:border-accent-tint-border hover:bg-surface hover:text-ink',
             'data-[state=open]:border-accent-tint-border data-[state=open]:bg-accent-tint/70 data-[state=open]:text-accent-deeper',
@@ -37,7 +37,7 @@ function ContactsMenu() {
           )}
         >
           <Phone className="size-4 shrink-0 text-accent-dark" strokeWidth={2.1} aria-hidden />
-          <span className="hidden min-[400px]:inline md:hidden lg:inline">Контакты</span>
+          <span className="max-[399px]:hidden md:max-lg:hidden">Контакты</span>
           <ChevronDown
             className="size-3.5 shrink-0 text-ink-muted transition-transform duration-150 group-data-[state=open]:rotate-180"
             aria-hidden
@@ -51,7 +51,7 @@ function ContactsMenu() {
           sideOffset={10}
           collisionPadding={12}
           className={cn(
-            'z-50 w-[min(296px,calc(100vw-24px))] rounded-xl border-[1.5px] border-line bg-surface p-4 text-ink shadow-[0_20px_48px_-20px_rgba(12,48,28,0.38)]',
+            'z-50 w-[min(316px,calc(100vw-24px))] rounded-xl border-[1.5px] border-line bg-surface p-4 text-ink shadow-[0_20px_48px_-20px_rgba(12,48,28,0.38)] focus:outline-none',
             'data-[state=open]:animate-in data-[state=closed]:animate-out',
             'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
             'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
@@ -95,7 +95,7 @@ function ContactsMenu() {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={messenger.ariaLabel}
-                      className="flex min-h-10 items-center gap-2 rounded-lg border border-line bg-canvas-alt/70 px-2.5 py-1.5 text-[13.5px] font-bold text-ink-soft transition-[border-color,background-color,color] duration-150 hover:border-accent-tint-border hover:bg-accent-tint/55 hover:text-ink"
+                      className="flex min-h-10 items-center gap-1.5 rounded-lg border border-line bg-canvas-alt/70 px-2 py-1.5 text-[13px] font-bold text-ink-soft transition-[border-color,background-color,color] duration-150 hover:border-accent-tint-border hover:bg-accent-tint/55 hover:text-ink"
                     >
                       <span
                         className={cn(
@@ -126,7 +126,10 @@ export function CartButton({ className }: { className?: string }) {
   return (
     <Button
       variant="primary"
-      className={cn('relative shrink-0 gap-1.5 pl-3 pr-2.5 lg:gap-2 lg:pl-4 lg:pr-3.5', className)}
+      className={cn(
+        'relative shrink-0 gap-1.5 pl-3 pr-2.5 lg:gap-2 lg:pl-3.5 lg:pr-3 xl:pl-4 xl:pr-3.5',
+        className,
+      )}
       onClick={() => dispatch(openCart())}
       aria-label={count > 0 ? `Корзина, товаров: ${count}` : 'Корзина'}
     >
@@ -169,10 +172,13 @@ export function SiteHeader() {
           : 'border-transparent',
       )}
     >
-      <div className="mx-auto flex min-h-[60px] w-full max-w-[1240px] items-center gap-2 px-3 sm:px-6 md:min-h-[76px] md:gap-2.5 md:px-4 lg:gap-4 lg:px-6 xl:px-10">
-        <Brand />
+      <div className="mx-auto flex min-h-[60px] w-full max-w-[1240px] items-center gap-2 px-3 sm:px-6 md:min-h-[76px] md:gap-2.5 md:px-4 lg:gap-3 lg:px-6 xl:gap-4 xl:px-10">
+        <Brand
+          iconClassName="max-lg:h-8"
+          textClassName="max-lg:ml-2 max-lg:[&>span:first-child]:text-[18px] max-lg:[&>span:last-child]:text-[9px] max-lg:[&>span:last-child]:translate-y-[-5px]"
+        />
 
-        <nav className="mx-auto hidden min-w-0 md:block" aria-label="Основная навигация">
+        <nav className="mx-auto hidden shrink-0 md:block" aria-label="Основная навигация">
           <ul className="flex items-center gap-0.5">
             {MAIN_NAV.map((item) => (
               <li key={item.to} className="shrink-0">
@@ -181,7 +187,7 @@ export function SiteHeader() {
                   end={item.to === '/'}
                   className={({ isActive }) =>
                     cn(
-                      'inline-flex min-h-11 items-center whitespace-nowrap rounded-pill px-2 py-2 text-[13.5px] font-bold text-ink-soft transition-colors duration-160 lg:px-2.5 lg:text-[14.5px] xl:px-3.5 xl:text-base',
+                      'inline-flex min-h-11 items-center whitespace-nowrap rounded-pill px-2 py-2 text-[13px] font-bold text-ink-soft transition-colors duration-160 lg:px-2 lg:text-[14px] xl:px-3.5 xl:text-base',
                       isActive
                         ? 'bg-accent-tint text-ink shadow-[inset_0_0_0_1.5px_rgba(0,185,86,0.22)]'
                         : 'hover:bg-accent-tint hover:text-ink',
@@ -195,7 +201,7 @@ export function SiteHeader() {
           </ul>
         </nav>
 
-        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 lg:gap-3">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 lg:gap-2.5 xl:gap-3">
           <span className="hidden h-6 w-px shrink-0 bg-line-strong/80 md:block" aria-hidden />
           <ContactsMenu />
           <CartButton />
