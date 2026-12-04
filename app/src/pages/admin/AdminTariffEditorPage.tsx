@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Layers, Plus, Save, Trash2, Zap } from 'lucide-react';
+import { ArrowLeft, Check, Layers, Plus, Save, Trash2, Zap } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
@@ -35,7 +35,8 @@ import {
   tariffToFormValues,
   type TariffFormValues,
 } from '@/features/admin/schemas';
-import { formatPrice, pluralizeRu } from '@/lib/utils';
+import { TARIFF_CATEGORIES, TARIFF_CATEGORY_LABELS } from '@/types';
+import { cn, formatPrice, pluralizeRu } from '@/lib/utils';
 
 const FORM_ID = 'tariff-editor-form';
 
@@ -145,7 +146,7 @@ function TariffEditor({ id }: { id?: string }) {
       navigate('/admin/tariffs');
     } catch (error) {
       setFormError(queryErrorMessage(error as never, 'Не удалось сохранить тариф'));
-      for (const path of ['name', 'price', 'oldPrice', 'description', 'packages'] as const) {
+      for (const path of ['name', 'price', 'oldPrice', 'description', 'categories', 'packages'] as const) {
         const message = queryFieldError(error as never, path);
         if (message) setError(path, { type: 'server', message });
       }
@@ -249,6 +250,58 @@ function TariffEditor({ id }: { id?: string }) {
                     {...register('description')}
                   />
                   <FormFieldError message={errors.description?.message} />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Категории на витрине</Label>
+                  <Controller
+                    control={control}
+                    name="categories"
+                    render={({ field }) => {
+                      const selected = field.value ?? [];
+                      const toggle = (category: (typeof TARIFF_CATEGORIES)[number]) => {
+                        const next = selected.includes(category)
+                          ? selected.filter((item) => item !== category)
+                          : TARIFF_CATEGORIES.filter(
+                              (item) => item === category || selected.includes(item),
+                            );
+                        field.onChange(next);
+                      };
+                      return (
+                        <div
+                          className="flex flex-wrap gap-2"
+                          role="group"
+                          aria-label="Категории тарифа"
+                        >
+                          {TARIFF_CATEGORIES.map((category) => {
+                            const active = selected.includes(category);
+                            return (
+                              <button
+                                key={category}
+                                type="button"
+                                onClick={() => toggle(category)}
+                                aria-pressed={active}
+                                className={cn(
+                                  'inline-flex min-h-10 items-center gap-1.5 rounded-pill border-2 px-3.5 text-sm font-bold transition-[border-color,background-color,color] duration-160',
+                                  active
+                                    ? 'border-ink bg-ink text-mint-ink'
+                                    : 'border-line-strong bg-surface text-ink-soft hover:border-accent hover:text-ink',
+                                )}
+                              >
+                                {active ? <Check className="size-4" aria-hidden /> : null}
+                                {TARIFF_CATEGORY_LABELS[category]}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      );
+                    }}
+                  />
+                  <FormFieldError message={errors.categories?.message} />
+                  <p className="text-xs text-ink-muted">
+                    Можно выбрать несколько категорий — по ним работают фильтры «Звонки», «Интернет»
+                    и «Устройства» на странице тарифов.
+                  </p>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -535,6 +588,11 @@ function TariffEditor({ id }: { id?: string }) {
               </p>
               <div className="mt-3 flex flex-wrap gap-1.5">
                 <Badge variant="outline">eSIM или салон</Badge>
+                {values.categories?.map((category) => (
+                  <Badge key={category} variant="secondary">
+                    {TARIFF_CATEGORY_LABELS[category]}
+                  </Badge>
+                ))}
                 {values.popular ? <Badge variant="default">Хит</Badge> : null}
                 {values.active ? <Badge variant="muted">Активен</Badge> : <Badge variant="danger">Скрыт</Badge>}
               </div>

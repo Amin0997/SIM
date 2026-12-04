@@ -46,7 +46,8 @@ import type {
   TariffPackageInput,
   TariffPatch,
 } from '@/api/types';
-import type { CustomerInfo, OrderItem, TariffPackage } from '@/types';
+import type { CustomerInfo, OrderItem, TariffCategory, TariffPackage } from '@/types';
+import { TARIFF_CATEGORIES } from '@/types';
 import { createId, digitsFromPhone, formatPhoneDigits } from '@/lib/utils';
 import type { CatalogFilter, DataSource, HealthResponse } from './types';
 
@@ -295,10 +296,24 @@ interface TariffRow {
   price: number;
   old_price: number | null;
   description: string | null;
+  categories?: string[] | null;
   popular: boolean;
   active: boolean;
   created_at: string;
   tariff_packages?: TariffPackageRow[] | null;
+}
+
+const VALID_TARIFF_CATEGORIES = new Set<string>(TARIFF_CATEGORIES);
+
+function normalizeTariffCategories(raw: readonly string[] | null | undefined): TariffCategory[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<TariffCategory>();
+  for (const item of raw) {
+    if (VALID_TARIFF_CATEGORIES.has(item)) {
+      seen.add(item as TariffCategory);
+    }
+  }
+  return TARIFF_CATEGORIES.filter((category) => seen.has(category));
 }
 
 /** Вложенный select тарифов вместе с пакетами. */
@@ -317,17 +332,39 @@ function toTariffPackage(row: TariffPackageRow): TariffPackage {
   };
 }
 
+function inferUnmigratedCategories(name: string, packages: TariffPackage[]): TariffCategory[] {
+  const lower = name.toLowerCase();
+  const main = packages[0];
+  const gb = main?.internetGb ?? null;
+  const minutes = main?.minutes ?? null;
+  const uses = new Set<TariffCategory>();
+
+  if (/роутер|планшет|детск|устройств|модем/.test(lower)) uses.add('devices');
+  if (gb === 'Безлимит' || (typeof gb === 'number' && gb >= 30)) uses.add('internet');
+  if (minutes === 'Безлимит' || (typeof minutes === 'number' && minutes >= 800)) {
+    uses.add('calls');
+  }
+  if (uses.size === 0) uses.add('calls');
+  return TARIFF_CATEGORIES.filter((category) => uses.has(category));
+}
+
 function toApiTariff(row: TariffRow): ApiTariff {
-  const packages = [...(row.tariff_packages ?? [])].sort(
-    (a, b) => a.sort_order - b.sort_order || a.id.localeCompare(b.id),
-  );
+  const packages = [...(row.tariff_packages ?? [])]
+    .sort((a, b) => a.sort_order - b.sort_order || a.id.localeCompare(b.id))
+    .map(toTariffPackage);
   return {
     id: row.id,
     name: row.name,
     price: row.price,
     oldPrice: row.old_price,
     description: row.description ?? '',
-    packages: packages.map(toTariffPackage),
+    packages,
+    // Если миграция `tariffs.categories` ещё не применена, PostgREST не вернёт
+    // ключ `categories` — временно подставляем фоллбэк, чтобы фильтры не пустели.
+    categories:
+      row.categories === undefined
+        ? inferUnmigratedCategories(row.name, packages)
+        : normalizeTariffCategories(row.categories),
     popular: Boolean(row.popular),
     active: Boolean(row.active),
     createdAt: row.created_at,
@@ -715,6 +752,7 @@ export const supabaseDataSource: DataSource = {
       price: Math.round(input.price),
       old_price: input.oldPrice === null ? null : Math.round(input.oldPrice),
       description: input.description.trim(),
+      categories: normalizeTariffCategories(input.categories),
       popular: input.popular,
       active: input.active,
     });
@@ -745,6 +783,9 @@ export const supabaseDataSource: DataSource = {
       patch.old_price = changes.oldPrice === null ? null : Math.round(changes.oldPrice);
     }
     if (changes.description !== undefined) patch.description = changes.description.trim();
+    if (changes.categories !== undefined) {
+      patch.categories = normalizeTariffCategories(changes.categories);
+    }
     if (changes.popular !== undefined) patch.popular = changes.popular;
     if (changes.active !== undefined) patch.active = changes.active;
 

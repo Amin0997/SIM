@@ -69,6 +69,7 @@ export function createTariffsRouter(deps: AppDeps): Router {
           oldPrice: input.oldPrice,
           description: input.description,
           packages: normalizePackages(input.packages, id),
+          categories: input.categories,
           popular: input.popular,
           active: input.active,
           createdAt: new Date().toISOString(),
@@ -108,6 +109,7 @@ export function createTariffsRouter(deps: AppDeps): Router {
           oldPrice: patch.oldPrice !== undefined ? patch.oldPrice : current.oldPrice,
           description: patch.description !== undefined ? patch.description : current.description,
           packages: patch.packages !== undefined ? normalizePackages(patch.packages, patch.id ?? current.id) : current.packages,
+          categories: patch.categories !== undefined ? [...new Set(patch.categories)] : current.categories,
           popular: patch.popular !== undefined ? patch.popular : current.popular,
           active: patch.active !== undefined ? patch.active : current.active,
         };

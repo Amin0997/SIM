@@ -54,6 +54,17 @@ export interface PhoneNumber {
 
 export type Unlimited = 'Безлимит';
 
+/** Категории тарифа для фильтров на витрине («Для чего тариф»). У тарифа может быть несколько. */
+export type TariffCategory = 'calls' | 'internet' | 'devices';
+
+export const TARIFF_CATEGORIES: readonly TariffCategory[] = ['calls', 'internet', 'devices'];
+
+export const TARIFF_CATEGORY_LABELS: Record<TariffCategory, string> = {
+  calls: 'Звонки',
+  internet: 'Интернет',
+  devices: 'Устройства',
+};
+
 export interface TariffPackage {
   id: string;
   title: string;
@@ -75,6 +86,8 @@ export interface Tariff {
   oldPrice: number | null;
   description: string;
   packages: TariffPackage[];
+  /** Явно выбранные категории для фильтров витрины («Звонки», «Интернет», «Устройства»). */
+  categories: TariffCategory[];
   /** Бейдж «хит». Это только метка на карточке, сортировки по популярности нет. */
   popular: boolean;
   active: boolean;

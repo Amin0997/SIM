@@ -70,6 +70,10 @@ export interface TariffPackage {
   priceAddon?: number;
 }
 
+export type TariffCategory = 'calls' | 'internet' | 'devices';
+
+export const TARIFF_CATEGORIES: readonly TariffCategory[] = ['calls', 'internet', 'devices'];
+
 export interface Tariff {
   id: string;
   name: string;
@@ -79,6 +83,8 @@ export interface Tariff {
   oldPrice: number | null;
   description: string;
   packages: TariffPackage[];
+  /** Явно выбранные категории для фильтров витрины («Звонки», «Интернет», «Устройства»). */
+  categories: TariffCategory[];
   /** Бейдж «хит». Не используется для сортировки. */
   popular: boolean;
   active: boolean;

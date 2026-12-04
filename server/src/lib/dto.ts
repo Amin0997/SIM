@@ -48,6 +48,7 @@ export function toPublicTariff(tariff: Tariff): Tariff {
       socialUnlimited: pkg.socialUnlimited,
       ...(pkg.priceAddon !== undefined ? { priceAddon: pkg.priceAddon } : {}),
     })),
+    categories: Array.isArray(tariff.categories) ? [...tariff.categories] : [],
     popular: tariff.popular,
     active: tariff.active,
     createdAt: tariff.createdAt,

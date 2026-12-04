@@ -12,6 +12,7 @@ import type { Config } from '../config.js';
 import {
   DELIVERY_METHODS,
   PREFERRED_CONTACTS,
+  TARIFF_CATEGORIES,
   type Category,
   type CustomerInfo,
   type Database,
@@ -20,6 +21,8 @@ import {
   type PhoneNumber,
   type StorefrontCard,
   type Tariff,
+  type TariffCategory,
+  type TariffPackage,
 } from '../types.js';
 import { log } from '../lib/log.js';
 import { DEFAULT_ADMIN_PASSWORD, hashPasswordSync } from './password.js';
@@ -463,26 +466,53 @@ function normalizeNumber(raw: unknown): PhoneNumber | null {
   };
 }
 
+const VALID_TARIFF_CATEGORIES = new Set<string>(TARIFF_CATEGORIES);
+
+function inferLegacyTariffCategories(name: string, packages: TariffPackage[]): TariffCategory[] {
+  const lower = name.toLowerCase();
+  const main = packages[0];
+  const gb = main?.internetGb ?? null;
+  const minutes = main?.minutes ?? null;
+  const result = new Set<TariffCategory>();
+
+  if (/роутер|планшет|детск|устройств|модем/.test(lower)) result.add('devices');
+  if (gb === 'Безлимит' || (typeof gb === 'number' && gb >= 30)) result.add('internet');
+  if (minutes === 'Безлимит' || (typeof minutes === 'number' && minutes >= 800)) {
+    result.add('calls');
+  }
+  if (result.size === 0) result.add('calls');
+  return TARIFF_CATEGORIES.filter((category) => result.has(category));
+}
+
 function normalizeTariff(raw: unknown): Tariff | null {
   if (!isObject(raw)) return null;
   if (typeof raw.id !== 'string' || typeof raw.name !== 'string' || typeof raw.price !== 'number') return null;
-  const packages = Array.isArray(raw.packages) ? raw.packages.filter(isObject) : [];
+  const rawPackages = Array.isArray(raw.packages) ? raw.packages.filter(isObject) : [];
+  const packages: TariffPackage[] = rawPackages.map((pkg, index) => ({
+    id: typeof pkg.id === 'string' ? pkg.id : `pkg-${index + 1}`,
+    title: typeof pkg.title === 'string' ? pkg.title : 'Пакет',
+    internetGb: pkg.internetGb === 'Безлимит' ? 'Безлимит' : (num(pkg.internetGb) ?? 0),
+    minutes: pkg.minutes === 'Безлимит' ? 'Безлимит' : (num(pkg.minutes) ?? 0),
+    // СМС появились позже: у старых пакетов поля нет — это 0, а не «Безлимит».
+    sms: pkg.sms === 'Безлимит' ? 'Безлимит' : (num(pkg.sms) ?? 0),
+    socialUnlimited: pkg.socialUnlimited === true,
+    ...(num(pkg.priceAddon) !== undefined ? { priceAddon: num(pkg.priceAddon) as number } : {}),
+  }));
+  const categories: TariffCategory[] = Array.isArray(raw.categories)
+    ? TARIFF_CATEGORIES.filter((category) =>
+        (raw.categories as unknown[]).some(
+          (item) => typeof item === 'string' && VALID_TARIFF_CATEGORIES.has(item) && item === category,
+        ),
+      )
+    : inferLegacyTariffCategories(raw.name, packages);
   return {
     id: raw.id,
     name: raw.name,
     price: raw.price,
     oldPrice: num(raw.oldPrice),
     description: typeof raw.description === 'string' ? raw.description : '',
-    packages: packages.map((pkg, index) => ({
-      id: typeof pkg.id === 'string' ? pkg.id : `pkg-${index + 1}`,
-      title: typeof pkg.title === 'string' ? pkg.title : 'Пакет',
-      internetGb: pkg.internetGb === 'Безлимит' ? 'Безлимит' : (num(pkg.internetGb) ?? 0),
-      minutes: pkg.minutes === 'Безлимит' ? 'Безлимит' : (num(pkg.minutes) ?? 0),
-      // СМС появились позже: у старых пакетов поля нет — это 0, а не «Безлимит».
-      sms: pkg.sms === 'Безлимит' ? 'Безлимит' : (num(pkg.sms) ?? 0),
-      socialUnlimited: pkg.socialUnlimited === true,
-      ...(num(pkg.priceAddon) !== undefined ? { priceAddon: num(pkg.priceAddon) as number } : {}),
-    })),
+    packages,
+    categories,
     popular: raw.popular === true,
     active: raw.active !== false,
     createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),

@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { type AdminSort } from '@/features/admin/constants';
-import type { PhoneNumber, StorefrontCard, Tariff } from '@/types';
+import {
+  TARIFF_CATEGORIES,
+  type PhoneNumber,
+  type StorefrontCard,
+  type Tariff,
+  type TariffCategory,
+} from '@/types';
 import type {
   NumberInput,
   NumberPatch,
@@ -163,6 +169,8 @@ const packageFormSchema = z.object({
 
 export type TariffPackageFormValues = z.infer<typeof packageFormSchema>;
 
+const tariffCategorySchema = z.enum(['calls', 'internet', 'devices']);
+
 /** Форма тарифа. Поля «Форматы получения» нет — тариф подключается и так, и так. */
 export const tariffFormSchema = z.object({
   name: z
@@ -177,6 +185,7 @@ export const tariffFormSchema = z.object({
     .max(1_000_000, 'Слишком большая цена'),
   oldPrice: optionalMoney,
   description: z.string().max(900, 'Описание не длиннее 900 символов'),
+  categories: z.array(tariffCategorySchema),
   popular: z.boolean(),
   active: z.boolean(),
   packages: z.array(packageFormSchema).min(1, 'Добавьте хотя бы один пакет'),
@@ -205,6 +214,7 @@ export function createEmptyTariffForm(): TariffFormValues {
     price: 590,
     oldPrice: '',
     description: '',
+    categories: [],
     popular: false,
     active: true,
     packages: [createEmptyPackage()],
@@ -228,12 +238,19 @@ function packageToFormValues(pkg: Tariff['packages'][number]): TariffPackageForm
   };
 }
 
+function normalizeCategoryList(categories: readonly TariffCategory[] | undefined): TariffCategory[] {
+  if (!Array.isArray(categories)) return [];
+  const set = new Set(categories);
+  return TARIFF_CATEGORIES.filter((category) => set.has(category));
+}
+
 export function tariffToFormValues(tariff: Tariff): TariffFormValues {
   return {
     name: tariff.name,
     price: tariff.price,
     oldPrice: tariff.oldPrice === null ? '' : String(tariff.oldPrice),
     description: tariff.description,
+    categories: normalizeCategoryList(tariff.categories),
     popular: tariff.popular,
     active: tariff.active,
     packages: tariff.packages.map(packageToFormValues),
@@ -261,6 +278,7 @@ export function tariffFormToPayload(values: TariffFormValues): TariffInput {
       values.oldPrice.trim() === '' ? null : Math.max(0, Math.round(Number(values.oldPrice))),
     description: values.description.trim(),
     packages: values.packages.map(packageFormToPayload),
+    categories: normalizeCategoryList(values.categories),
     popular: values.popular,
     active: values.active,
   };
@@ -276,6 +294,9 @@ export function tariffFormToPatch(values: TariffFormValues, existing: Tariff): P
   if (current.price !== payload.price) patch.price = payload.price;
   if (current.oldPrice.trim() !== values.oldPrice.trim()) patch.oldPrice = payload.oldPrice;
   if (current.description.trim() !== payload.description) patch.description = payload.description;
+  if (current.categories.join(',') !== payload.categories.join(',')) {
+    patch.categories = payload.categories;
+  }
   if (current.popular !== payload.popular) patch.popular = payload.popular;
   if (current.active !== payload.active) patch.active = payload.active;
   const packagesChanged = JSON.stringify(payload.packages) !== current.packages.map(packageKey).join('|');

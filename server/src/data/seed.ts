@@ -440,6 +440,7 @@ export const SEED_TARIFFS: Tariff[] = [
         "sms": 300
       }
     ],
+    "categories": ["calls"],
     "popular": false,
     "active": true,
     "createdAt": "2025-01-20T09:00:00.000Z"
@@ -460,6 +461,7 @@ export const SEED_TARIFFS: Tariff[] = [
         "sms": 300
       }
     ],
+    "categories": ["calls"],
     "popular": false,
     "active": true,
     "createdAt": "2025-01-21T09:00:00.000Z"
@@ -489,6 +491,7 @@ export const SEED_TARIFFS: Tariff[] = [
         "sms": 0
       }
     ],
+    "categories": ["internet"],
     "popular": true,
     "active": true,
     "createdAt": "2025-01-22T09:00:00.000Z"
@@ -509,6 +512,7 @@ export const SEED_TARIFFS: Tariff[] = [
         "sms": 300
       }
     ],
+    "categories": ["calls", "internet"],
     "popular": true,
     "active": true,
     "createdAt": "2025-01-23T09:00:00.000Z"
@@ -538,6 +542,7 @@ export const SEED_TARIFFS: Tariff[] = [
         "sms": 0
       }
     ],
+    "categories": ["calls", "internet"],
     "popular": false,
     "active": true,
     "createdAt": "2025-01-24T09:00:00.000Z"
@@ -558,6 +563,7 @@ export const SEED_TARIFFS: Tariff[] = [
         "sms": "Безлимит"
       }
     ],
+    "categories": ["calls", "internet"],
     "popular": true,
     "active": true,
     "createdAt": "2025-01-25T09:00:00.000Z"
@@ -587,6 +593,7 @@ export const SEED_TARIFFS: Tariff[] = [
         "sms": 0
       }
     ],
+    "categories": ["calls", "internet"],
     "popular": false,
     "active": true,
     "createdAt": "2025-01-26T09:00:00.000Z"
@@ -607,6 +614,7 @@ export const SEED_TARIFFS: Tariff[] = [
         "sms": 300
       }
     ],
+    "categories": ["calls", "internet"],
     "popular": false,
     "active": true,
     "createdAt": "2025-01-27T09:00:00.000Z"
@@ -627,6 +635,7 @@ export const SEED_TARIFFS: Tariff[] = [
         "sms": 300
       }
     ],
+    "categories": ["internet", "devices"],
     "popular": false,
     "active": true,
     "createdAt": "2025-01-28T09:00:00.000Z"
@@ -647,6 +656,7 @@ export const SEED_TARIFFS: Tariff[] = [
         "sms": 300
       }
     ],
+    "categories": ["internet", "devices"],
     "popular": false,
     "active": true,
     "createdAt": "2025-01-29T09:00:00.000Z"
@@ -667,6 +677,7 @@ export const SEED_TARIFFS: Tariff[] = [
         "sms": 300
       }
     ],
+    "categories": ["devices"],
     "popular": false,
     "active": true,
     "createdAt": "2025-01-30T09:00:00.000Z"
@@ -696,6 +707,7 @@ export const SEED_TARIFFS: Tariff[] = [
         "sms": 0
       }
     ],
+    "categories": ["calls", "internet"],
     "popular": false,
     "active": true,
     "createdAt": "2025-01-31T09:00:00.000Z"

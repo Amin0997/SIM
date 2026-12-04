@@ -187,6 +187,10 @@ const tariffPackageSchema = z.strictObject({
   priceAddon: money('Доплата за пакет').optional(),
 });
 
+const tariffCategorySchema = z.enum(['calls', 'internet', 'devices'], {
+  error: 'Категория тарифа: допустимы calls, internet, devices',
+});
+
 const tariffFieldsSchema = z.strictObject({
   name: trimmed(1, 80, 'Название тарифа'),
   price: money('Цена тарифа'),
@@ -194,6 +198,8 @@ const tariffFieldsSchema = z.strictObject({
   oldPrice: z.union([money('Старая цена'), z.null()]).optional(),
   description: z.string({ error: 'Описание: укажите текст' }).trim().max(1200, 'Описание: не больше 1200 символов').optional(),
   packages: z.array(tariffPackageSchema).max(20, 'Не больше 20 пакетов'),
+  /** Категории для фильтров витрины (можно несколько). */
+  categories: z.array(tariffCategorySchema).max(3, 'Не больше 3 категорий').optional(),
   /** Бейдж «хит». Не является способом сортировки. */
   popular: z.boolean({ error: 'popular: должно быть boolean' }).optional(),
   active: z.boolean({ error: 'active: должно быть boolean' }).optional(),
@@ -213,6 +219,7 @@ export interface TariffCreate {
   oldPrice: number | null;
   description: string;
   packages: z.infer<typeof tariffPackageSchema>[];
+  categories: z.infer<typeof tariffCategorySchema>[];
   popular: boolean;
   active: boolean;
   id?: string;
@@ -226,6 +233,7 @@ export function applyTariffDefaults(input: z.infer<typeof tariffCreateSchema>): 
     oldPrice: input.oldPrice ?? null,
     description: input.description ?? '',
     packages: input.packages,
+    categories: input.categories ? [...new Set(input.categories)] : [],
     popular: input.popular ?? false,
     active: input.active ?? true,
     ...(input.id !== undefined ? { id: input.id } : {}),
@@ -420,6 +428,7 @@ export const TARIFF_PATCH_FIELDS = [
   'oldPrice',
   'description',
   'packages',
+  'categories',
   'popular',
   'active',
 ] as const;

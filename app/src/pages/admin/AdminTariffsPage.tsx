@@ -19,7 +19,7 @@ import { toast } from '@/components/ui';
 import { useDeleteTariffMutation, useUpdateTariffMutation } from '@/api/apiSlice';
 import { queryErrorMessage } from '@/api/errors';
 import { useAllTariffs } from '@/api/hooks';
-import type { Tariff, TariffPackage } from '@/types';
+import { TARIFF_CATEGORY_LABELS, type Tariff, type TariffPackage } from '@/types';
 import {
   AdminEmptyState,
   AdminErrorState,
@@ -249,6 +249,11 @@ export default function AdminTariffsPage() {
                         {tariff.packages.length}{' '}
                         {pluralizeRu(tariff.packages.length, ['пакет', 'пакета', 'пакетов'])}
                       </Badge>
+                      {tariff.categories.map((category) => (
+                        <Badge key={category} variant="secondary">
+                          {TARIFF_CATEGORY_LABELS[category]}
+                        </Badge>
+                      ))}
                     </div>
 
                     <ul className="mt-3 flex-1 space-y-1.5">

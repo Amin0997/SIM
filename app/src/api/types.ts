@@ -6,6 +6,7 @@ import type {
   PhoneNumber,
   StorefrontCard,
   Tariff,
+  TariffCategory,
   TariffPackage,
 } from '@/types';
 
@@ -76,6 +77,7 @@ export interface TariffInput {
   oldPrice: number | null;
   description: string;
   packages: TariffPackageInput[];
+  categories: TariffCategory[];
   popular: boolean;
   active: boolean;
 }

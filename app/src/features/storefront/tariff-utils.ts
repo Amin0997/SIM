@@ -1,6 +1,13 @@
-import type { Tariff, TariffPackage, Unlimited } from '@/types';
+import {
+  TARIFF_CATEGORIES,
+  TARIFF_CATEGORY_LABELS,
+  type Tariff,
+  type TariffCategory,
+  type TariffPackage,
+  type Unlimited,
+} from '@/types';
 
-export type TariffUse = 'calls' | 'internet' | 'devices';
+export type TariffUse = TariffCategory;
 export type TariffSort = 'price-asc' | 'price-desc' | 'newest';
 
 export const TARIFF_SORT_LABELS: Record<TariffSort, string> = {
@@ -16,9 +23,7 @@ export const DEFAULT_TARIFF_SORT: TariffSort = 'newest';
 
 export const TARIFF_USE_FILTERS: readonly { value: TariffUse | 'all'; label: string }[] = [
   { value: 'all', label: 'Все' },
-  { value: 'calls', label: 'Звонки' },
-  { value: 'internet', label: 'Интернет' },
-  { value: 'devices', label: 'Устройства' },
+  ...TARIFF_CATEGORIES.map((value) => ({ value, label: TARIFF_CATEGORY_LABELS[value] })),
 ];
 
 export function getMainPackage(tariff: Tariff): TariffPackage | undefined {
@@ -68,21 +73,9 @@ export function extraPackages(tariff: Tariff): TariffPackage[] {
   return tariff.packages.slice(1);
 }
 
-/** Для каких задач подходит тариф — используется в фильтрах и квизе. */
+/** Категории тарифа из админки — используются в фильтрах витрины и квизе. */
 export function tariffUses(tariff: Tariff): TariffUse[] {
-  const name = tariff.name.toLowerCase();
-  const gb = tariffInternet(tariff);
-  const minutes = tariffMinutes(tariff);
-  const uses = new Set<TariffUse>();
-
-  if (/роутер|планшет|детск/.test(name)) uses.add('devices');
-  if (gb === 'Безлимит' || (typeof gb === 'number' && gb >= 30)) uses.add('internet');
-  if (minutes === 'Безлимит' || (typeof minutes === 'number' && minutes >= 800)) {
-    uses.add('calls');
-  }
-  if (uses.size === 0) uses.add('calls');
-
-  return [...uses];
+  return Array.isArray(tariff.categories) ? tariff.categories : [];
 }
 
 export function sortTariffs(items: Tariff[], sort: TariffSort): Tariff[] {
@@ -148,10 +141,12 @@ export function recommendTariff(tariffs: Tariff[], answers: QuizAnswers): Tariff
     if (answers.purpose === 'calls') {
       if (minutesTarget !== null) score += closeness(minutes, minutesTarget, 120) * 2;
       if (gbTarget !== null) score += closeness(gb, gbTarget, 10);
+      if (uses.includes('calls')) score += 3;
     } else if (answers.purpose === 'internet') {
       if (gbTarget !== null) score += closeness(gb, gbTarget, 12) * 2;
       if (minutesTarget !== null) score += closeness(minutes, minutesTarget, 250);
       if (tariffHasSocial(tariff)) score += 1.5;
+      if (uses.includes('internet')) score += 3;
     } else {
       if (gbTarget !== null) score += closeness(gb, gbTarget, 12) * 1.5;
       if (minutesTarget !== null) score += closeness(minutes, minutesTarget, 300) * 0.4;
