@@ -27,8 +27,9 @@ function ContactsMenu() {
       <Popover.Trigger asChild>
         <button
           type="button"
+          aria-label="Контакты"
           className={cn(
-            'group inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-pill border border-line-strong/75 bg-surface/75 px-3 py-1.5 text-[14.5px] font-semibold text-ink-soft',
+            'group inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-pill border border-line-strong/75 bg-surface/75 px-2.5 py-1.5 text-[14px] font-semibold text-ink-soft lg:px-3 lg:text-[14.5px]',
             'transition-[background-color,border-color,color] duration-150',
             'hover:border-accent-tint-border hover:bg-surface hover:text-ink',
             'data-[state=open]:border-accent-tint-border data-[state=open]:bg-accent-tint/70 data-[state=open]:text-accent-deeper',
@@ -36,7 +37,7 @@ function ContactsMenu() {
           )}
         >
           <Phone className="size-4 shrink-0 text-accent-dark" strokeWidth={2.1} aria-hidden />
-          <span>Контакты</span>
+          <span className="hidden min-[400px]:inline md:hidden lg:inline">Контакты</span>
           <ChevronDown
             className="size-3.5 shrink-0 text-ink-muted transition-transform duration-150 group-data-[state=open]:rotate-180"
             aria-hidden
@@ -125,12 +126,12 @@ export function CartButton({ className }: { className?: string }) {
   return (
     <Button
       variant="primary"
-      className={cn('relative gap-2 pl-4 pr-3.5', className)}
+      className={cn('relative shrink-0 gap-1.5 pl-3 pr-2.5 lg:gap-2 lg:pl-4 lg:pr-3.5', className)}
       onClick={() => dispatch(openCart())}
       aria-label={count > 0 ? `Корзина, товаров: ${count}` : 'Корзина'}
     >
       <ShoppingBag className="size-[18px]" aria-hidden />
-      <span className="hidden md:inline">Корзина</span>
+      <span className="hidden lg:inline">Корзина</span>
       <AnimatePresence initial={false} mode="popLayout">
         <motion.span
           key={count}
@@ -168,19 +169,19 @@ export function SiteHeader() {
           : 'border-transparent',
       )}
     >
-      <div className="mx-auto flex min-h-[60px] w-full max-w-[1240px] items-center gap-2 px-4 sm:px-6 md:min-h-[76px] md:gap-4 lg:px-10">
+      <div className="mx-auto flex min-h-[60px] w-full max-w-[1240px] items-center gap-2 px-3 sm:px-6 md:min-h-[76px] md:gap-2.5 md:px-4 lg:gap-4 lg:px-6 xl:px-10">
         <Brand />
 
-        <nav className="mx-auto hidden md:block" aria-label="Основная навигация">
+        <nav className="mx-auto hidden min-w-0 md:block" aria-label="Основная навигация">
           <ul className="flex items-center gap-0.5">
             {MAIN_NAV.map((item) => (
-              <li key={item.to}>
+              <li key={item.to} className="shrink-0">
                 <NavLink
                   to={item.to}
                   end={item.to === '/'}
                   className={({ isActive }) =>
                     cn(
-                      'inline-flex min-h-11 items-center rounded-pill px-2.5 py-2 text-[15px] font-bold text-ink-soft transition-colors duration-160 lg:px-3.5 lg:text-base',
+                      'inline-flex min-h-11 items-center whitespace-nowrap rounded-pill px-2 py-2 text-[13.5px] font-bold text-ink-soft transition-colors duration-160 lg:px-2.5 lg:text-[14.5px] xl:px-3.5 xl:text-base',
                       isActive
                         ? 'bg-accent-tint text-ink shadow-[inset_0_0_0_1.5px_rgba(0,185,86,0.22)]'
                         : 'hover:bg-accent-tint hover:text-ink',
@@ -194,7 +195,7 @@ export function SiteHeader() {
           </ul>
         </nav>
 
-        <div className="ml-auto flex items-center gap-2 md:gap-3">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 lg:gap-3">
           <span className="hidden h-6 w-px shrink-0 bg-line-strong/80 md:block" aria-hidden />
           <ContactsMenu />
           <CartButton />
